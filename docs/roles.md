@@ -1,0 +1,187 @@
+---
+title: Roles and permissions
+status: Confirmed
+version: 2.1.0
+created: 2026-12-03
+updated: 2026-12-03
+---
+
+# Roles and permissions
+
+Single source of truth for every role in the Mera Driver application.
+
+## How this file is used
+
+- This file holds only three things: the roles, the purpose of each role, and what each role can and cannot do to every other role (CRUD, export, change status).
+- Page and feature details (fields, documents, payments, notifications, workflows) never go here. They go in `docs/<page>/<page>.md` or `docs/<page>/<feature>/<feature>.md`.
+- Every page and feature spec links here instead of redefining roles.
+- Role keys are the exact keys for rows in the `Role` table (Prisma, `mera_driver` database) and for API permission checks. Renaming a key needs a data migration.
+- This is the phase 1 version. When anything changes: bump `version`, add a changelog row, and update every spec, API schema and permission seed that uses it.
+
+## 1. Roles
+
+| # | Role | Key | Type | Purpose |
+|---|---|---|---|---|
+| 1 | Driver | `driver` | External | Does the jobs assigned by customers, Admin or Support. |
+| 2 | Customer | `customer` | External | Searches for and books drivers on the website or mobile app. |
+| 3 | Data Entry Operator | `data_entry_operator` | Internal | Enrols drivers and helps them complete their application. |
+| 4 | Sales & Marketing | `sales_marketing` | Internal | Enrols drivers and brings in customers from the field. |
+| 5 | KYC Validator | `kyc_validator` | Internal | Verifies drivers before they can work. |
+| 6 | Admin | `admin` | Internal | Runs daily operations and manages users and staff. |
+| 7 | Super Admin | `super_admin` | Internal | Has full control of the whole system, including Admins. |
+| 8 | Support | `support` | Internal | Helps drivers and customers and creates jobs for drivers. |
+| 9 | Contributor | `contributor` | Internal | Creates static website pages. Has no access to user records. |
+
+## 2. Legend
+
+| Symbol | Meaning |
+|---|---|
+| ✅ | Allowed on all records of that role |
+| Own | Only the user's own record |
+| Mine | Only records this user brought in |
+| Partial | Only some fields or actions. The page or feature spec defines which |
+| ❌ | Not allowed |
+
+**Change status** means activate, deactivate or suspend the account. **KYC status only** means the role can change KYC status (pending, under review, approved, unapproved) but never the account status.
+
+## 3. Role impact tables
+
+Each table shows one role as the **target** and what every role (rows) can do to it.
+
+### 3.1 Driver
+
+| Acting role | View | Create | Edit | Delete | Export | Change status |
+|---|---|---|---|---|---|---|
+| Driver | Own | Own | Own | ❌ | Own | ❌ |
+| Customer | Partial | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Data Entry Operator | Partial | ✅ | Partial | ❌ | ❌ | ❌ |
+| Sales & Marketing | Partial | ✅ | Partial | ❌ | Mine | ❌ |
+| KYC Validator | ✅ | ❌ | ❌ | ❌ | ❌ | KYC status only |
+| Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Support | Partial | ❌ | Partial | ❌ | ❌ | ❌ |
+| Contributor | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+### 3.2 Customer
+
+| Acting role | View | Create | Edit | Delete | Export | Change status |
+|---|---|---|---|---|---|---|
+| Driver | Partial | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Customer | Own | Own | Own | ❌ | Own | ❌ |
+| Data Entry Operator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Sales & Marketing | Mine | ✅ | Mine | ❌ | Mine | ❌ |
+| KYC Validator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Support | Partial | ❌ | Partial | ❌ | ❌ | ❌ |
+| Contributor | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+### 3.3 Data Entry Operator
+
+| Acting role | View | Create | Edit | Delete | Export | Change status |
+|---|---|---|---|---|---|---|
+| Driver | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Customer | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Data Entry Operator | Own | ❌ | Own | ❌ | ❌ | ❌ |
+| Sales & Marketing | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| KYC Validator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Support | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Contributor | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+### 3.4 Sales & Marketing
+
+| Acting role | View | Create | Edit | Delete | Export | Change status |
+|---|---|---|---|---|---|---|
+| Driver | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Customer | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Data Entry Operator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Sales & Marketing | Own | ❌ | Own | ❌ | ❌ | ❌ |
+| KYC Validator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Support | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Contributor | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+### 3.5 KYC Validator
+
+| Acting role | View | Create | Edit | Delete | Export | Change status |
+|---|---|---|---|---|---|---|
+| Driver | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Customer | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Data Entry Operator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Sales & Marketing | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| KYC Validator | Own | ❌ | Own | ❌ | ❌ | ❌ |
+| Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Support | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Contributor | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+### 3.6 Admin
+
+| Acting role | View | Create | Edit | Delete | Export | Change status |
+|---|---|---|---|---|---|---|
+| Driver | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Customer | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Data Entry Operator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Sales & Marketing | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| KYC Validator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Admin | Own | ❌ | Own | ❌ | ❌ | ❌ |
+| Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Support | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Contributor | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+### 3.7 Super Admin
+
+| Acting role | View | Create | Edit | Delete | Export | Change status |
+|---|---|---|---|---|---|---|
+| Driver | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Customer | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Data Entry Operator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Sales & Marketing | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| KYC Validator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Admin | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Support | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Contributor | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+### 3.8 Support
+
+| Acting role | View | Create | Edit | Delete | Export | Change status |
+|---|---|---|---|---|---|---|
+| Driver | Partial | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Customer | Partial | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Data Entry Operator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Sales & Marketing | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| KYC Validator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Support | Own | ❌ | Own | ❌ | ❌ | ❌ |
+| Contributor | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+### 3.9 Contributor
+
+| Acting role | View | Create | Edit | Delete | Export | Change status |
+|---|---|---|---|---|---|---|
+| Driver | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Customer | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Data Entry Operator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Sales & Marketing | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| KYC Validator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Support | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Contributor | Own | ❌ | Own | ❌ | ❌ | ❌ |
+
+## 4. Changelog
+
+| Version | Date | Change |
+|---|---|---|
+| 0.1.0 | 2026-12-03 | First draft with 9 roles. |
+| 0.2.0 | 2026-12-03 | One impact table per role. |
+| 0.3.0 | 2026-12-03 | Defined Contributor. |
+| 1.0.0 | 2026-12-03 | Confirmed by developer. |
+| 1.1.0 | 2026-12-03 | Added role descriptions and usage rules. |
+| 2.0.0 | 2026-12-03 | Simplified to roles, purpose and CRUD only. Removed all page and feature details. |
+| 2.1.0 | 2026-12-03 | KYC Validator changes KYC status only. Account status (active, deactivated, suspended) stays with Admin and Super Admin. |

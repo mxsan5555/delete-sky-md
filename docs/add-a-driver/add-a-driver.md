@@ -1,0 +1,371 @@
+---
+page: Add a Driver
+slug: add-a-driver
+app: mera-driver (Angular 21) + mera-driver-api (Express, Prisma, PostgreSQL)
+status: Draft
+version: 1.0.0
+created: 2026-12-03
+updated: 2026-12-03
+roles_source: docs/roles.md (v2.1.0)
+---
+
+# Add a Driver
+
+One shared form that enrols a driver into Mera Driver, whether the driver signs up online or staff fill it in at the centre or in the field. The form collects personal details, documents and job preferences, takes consent and the ₹500 application fee, and submits the driver for KYC. The driver cannot take jobs until KYC is approved and Admin or Super Admin activates the account.
+
+## 1. Overview
+
+| Item | Value |
+|---|---|
+| Purpose | Create a driver record, collect everything needed for KYC, take consent and the ₹500 fee, and submit for KYC review |
+| Primary users | Driver (self sign-up), Data Entry Operator (centre or phone), Sales & Marketing (field), Admin, Super Admin |
+| Labels per role | Driver sees **"Application"**. Data Entry Operator, Sales & Marketing, Admin and Super Admin see **"Add Driver"**. Same form for all. |
+| Stack | `mera-driver` Angular 21 standalone, server-rendered, responsive, mobile first. `mera-driver-api` Express + TypeScript + Prisma + Zod + PostgreSQL (`mera_driver`) on Railway. Files on Cloudflare R2. Payments via Razorpay. Separate Flutter app uses the same API. |
+| First release | All features in section 3 |
+
+## 2. Roles
+
+Role definitions and role-to-role CRUD live in `docs/roles.md`. This section covers only what is specific to this page.
+
+### 2.1 Role matrix on this page
+
+| Role | View | Create | Edit | Delete | Export | Change status |
+|---|---|---|---|---|---|---|
+| Driver | Own | Own | Own (see editing rules, 6.6) | ❌ | Own | ❌ |
+| Customer | Partial (no access to this page) | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Data Entry Operator | Partial (see 2.2) | ✅ | Partial | ❌ | ❌ | ❌ |
+| Sales & Marketing | Partial (see 2.2) | ✅ | Partial | ❌ | Mine | ❌ |
+| KYC Validator | ✅ | ❌ | ❌ | ❌ | ❌ | KYC status only (not on this page) |
+| Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (not on this page) |
+| Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (not on this page) |
+| Support | Partial (see 2.2) | ❌ | Partial | ❌ | ❌ | ❌ |
+| Contributor | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+Two separate statuses:
+
+- **KYC status** (KYC Validator): `pending`, `under_review`, `approved`, `unapproved`
+- **Account status** (Admin, Super Admin only): `active`, `deactivated`, `suspended`
+
+### 2.2 Field and section visibility
+
+| Section | Driver | Customer | DEO | Sales & Mktg | KYC | Admin | Super Admin | Support |
+|---|---|---|---|---|---|---|---|---|
+| Name, photo, rating, experience, languages | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Phone, email | ✅ | ❌ | ✅ | ✅ | Masked | ✅ | ✅ | Masked |
+| Full address | ✅ | ❌ | City only | ✅ | ✅ | ✅ | ✅ | City only |
+| Date of birth, ID numbers | ✅ | ❌ | Masked | Masked | ✅ | Masked | ✅ | ❌ |
+| ₹500 fee payment status | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | Status only |
+| Documents (education, health, police, employment) | ✅ | ❌ | Uploaded / missing | Uploaded / missing | ✅ | ✅ (not health) | ✅ | ❌ |
+| KYC reviewer notes | Rejection reason | ❌ | Rejection reason | Rejection reason | ✅ | ✅ | ✅ | Rejection reason |
+
+Contributor: no access. Masking happens in the API, never in the browser.
+
+### 2.3 Roles affected without opening the page
+
+| Event | Who is notified | Channel |
+|---|---|---|
+| Any KYC status change (pending, approved, unapproved, suspended) with reason | Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS |
+| Driver submits documents for KYC | KYC Validator | Email + SMS |
+| KYC approved, driver ready to activate | Admin | Email + SMS |
+| Missing document reminder (lists missing documents and deadline) | All roles connected to the driver | Email + SMS |
+| Document expires in 2 months (notice only, no status change) | Driver, KYC Validator, Admin, Super Admin, enrolling Data Entry Operator | Email + SMS |
+
+"Enrolling" means only the staff member who created this driver, not every user with that role.
+
+## 3. Features
+
+### 3.1 Feature index
+
+| # | Feature | Slug | Release | Shared with | Status | Spec |
+|---|---|---|---|---|---|---|
+| 1 | Personal Details tab (personal info, addresses, health, languages, education, employment; save per section) | `personal-details` | First | Driver dashboard (progress %) | Not started | [personal-details](./personal-details/personal-details.md) |
+| 2 | Documents tab (category → type → file, expiry capture, expired rejected) | `document-upload` | First | KYC review page | Not started | [document-upload](./document-upload/document-upload.md) |
+| 3 | Preferences tab (job duration, outstation, long term, customer language, job locations) | `job-preferences` | First | Driver portal | Not started | [job-preferences](./job-preferences/job-preferences.md) |
+| 4 | Consent and ₹500 application fee (cash, UPI, Razorpay) | `consent-and-fee` | First | None | Not started | [consent-and-fee](./consent-and-fee/consent-and-fee.md) |
+| 5 | Submit and KYC status tracking | `kyc-status-tracking` | First | Driver dashboard, KYC review page | Not started | [kyc-status-tracking](./kyc-status-tracking/kyc-status-tracking.md) |
+| 6 | Activate, deactivate, suspend (Admin, Super Admin) | `driver-activation` | First | Shared: admin driver pages | Not started | [driver-activation](./driver-activation/driver-activation.md) |
+| 7 | Missing document reminders | `missing-document-reminders` | First | Shared: background job | Not started | [missing-document-reminders](./missing-document-reminders/missing-document-reminders.md) |
+| 8 | Document expiry and re-KYC | `document-expiry` | First | Shared: background job, KYC review page | Not started | [document-expiry](./document-expiry/document-expiry.md) |
+| 9 | Application timeout (30 days) and refund | `application-refund` | First | Shared: background job, payments | Not started | [application-refund](./application-refund/application-refund.md) |
+| 10 | KYC notifications (email + SMS) | `kyc-notifications` | First | Shared: all KYC events | Not started | [kyc-notifications](./kyc-notifications/kyc-notifications.md) |
+
+### 3.2 Related pages (out of this page)
+
+| Page | Slug | Why separate |
+|---|---|---|
+| Driver sign-in (email OTP or phone OTP) | `driver-sign-in` | Entry point for all driver pages |
+| Driver dashboard (create or view application, progress %) | `driver-dashboard` | Landing page after sign-in |
+| KYC review | `kyc-review` | KYC Validator's work queue |
+| Driver profile view (role-based) | `driver-profile-view` | Read view used by 8 roles |
+| Driver portal | `driver-portal` | Only available after activation |
+
+## 4. Routing
+
+| Item | Value |
+|---|---|
+| Routes | Driver: `/application?tab=`. Staff, new: `/drivers/new?tab=`. Staff, existing draft: `/drivers/:driverId/edit?tab=` |
+| Path params | `driverId` |
+| Query params | `tab` = `personal` \| `documents` \| `preferences` |
+| Who can open | Logged-in Driver (own application only), Data Entry Operator, Sales & Marketing, Admin, Super Admin |
+| Not logged in | Redirect to `/sign-in?redirect=<original url>` |
+| Wrong role | 403 page: "You don't have access to this page." |
+| Not found | 404 page: "Driver not found." |
+| Back button / unsaved changes | Angular route guard plus browser `beforeunload` warning: "You have unsaved changes in <section>. Leave anyway?" |
+| Deep links (mobile) | Separate Flutter app on the same API. App Links / Universal Links: open question 1 |
+| SEO | `noindex`. Page sits behind login |
+
+## 5. API
+
+Follows the existing `mera-driver-api` convention: routes at root, no `/api/v1` prefix.
+
+| Purpose | Method | Path | New / existing | Roles |
+|---|---|---|---|---|
+| Create draft application (runs duplicate check) | POST | `/drivers` | New (reconcile with existing Drivers module) | Driver, DEO, Sales & Mktg, Admin, Super Admin |
+| Load application and progress % | GET | `/drivers/:driverId` | New (reconcile) | Same as above + field masking per 2.2 |
+| Save one section | PATCH | `/drivers/:driverId/sections/:section` | New | Same as create |
+| Upload document | POST | `/drivers/:driverId/documents` | New | Same as create |
+| List documents | GET | `/drivers/:driverId/documents` | New | Same as create |
+| Remove document (draft or changes requested only) | DELETE | `/drivers/:driverId/documents/:documentId` | New | Driver, DEO, Sales & Mktg, Admin, Super Admin |
+| Save preferences | PUT | `/drivers/:driverId/preferences` | New | Same as create |
+| Record consent | POST | `/drivers/:driverId/consent` | New | Same as create |
+| Start payment (Razorpay) or record cash / UPI at centre | POST | `/drivers/:driverId/payments` | New (reconcile with `PaymentIntent`) | Online: Driver. Centre: DEO, Sales & Mktg, Admin, Super Admin |
+| Razorpay webhook | POST | `/payments/webhook` | New | Razorpay (signature verified) |
+| Submit for KYC | POST | `/drivers/:driverId/submit` | New | Same as create |
+| Dropdown lists (document types, languages, locations, job durations) | GET | `/lookups/:type` | New (check `MasterListItem`) | Logged in |
+
+API notes: uploads max 5 MB, types GIF, PNG, PDF, JPG, stored in a private R2 bucket and opened only through short-lived signed URLs. All input validated with Zod in the API. Payment status changes only on a verified webhook or a recorded centre payment, never on a client callback.
+
+## 6. Data
+
+### 6.1 Fields
+
+| Section | Field | Mandatory | Type | Validation |
+|---|---|---|---|---|
+| Personal info | Full name | Yes | Text | Required |
+| Personal info | Father's name | No | Text | |
+| Personal info | Date of birth | Yes | Date | Age 18 or over |
+| Personal info | Gender | Yes | Select | From lookup |
+| Personal info | Phone | Yes | Phone | 10-digit Indian mobile, OTP verified, unique |
+| Personal info | Email | No | Email | Valid format, unique if given |
+| Personal info | Photo | Yes | Image | GIF, PNG, JPG, max 5 MB |
+| Address | Current address: line 1, city, state, PIN | Yes | Text | PIN 6 digits |
+| Address | Current address: line 2 | No | Text | |
+| Address | Permanent address (or "same as current") | No | Text | PIN 6 digits if given |
+| Health | Height (cm) | Yes | Number | 120 to 220 |
+| Health | Weight (kg) | Yes | Number | 35 to 200 |
+| Health | Blood group | No | Select | From lookup |
+| Health | Known medical conditions | No | Text | |
+| Languages (1 or more rows) | Language | Yes | Select | From lookup |
+| Languages | Speak / read / write | No | Checkboxes | |
+| Education (1 or more rows) | Highest qualification | Yes | Select | From lookup |
+| Education | Board or university, year passed | No | Text, year | Year not in the future |
+| Employment (0 or more rows) | Employer, role, from date, to date, current job, reason for leaving | No | Mixed | To date after from date |
+| Documents | Category | Yes | Select | Personal, Education, Health, Police verification, Employment history |
+| Documents | Type | Yes | Select | Personal: Aadhaar, PAN, driving licence. Education: 10th, 12th, others. Health: health certificate, others |
+| Documents | File | Yes | File | GIF, PNG, PDF, JPG, max 5 MB |
+| Documents | Document number | No | Text | Driving licence number unique. Aadhaar: last 4 digits only |
+| Documents | Expiry date | Yes for driving licence and police verification | Date | Must be in the future |
+| Preferences | Job duration | Yes | Multi-select | 1 h, 2 h, 6 h, half day, day, night |
+| Preferences | Outstation | No | Multi-select | Up to 3 days, more than 3 days |
+| Preferences | Long term | No | Multi-select | Month, quarter, year |
+| Preferences | Customer language | Yes | Multi-select | From lookup |
+| Preferences | Job locations | Yes | Multi-select | From lookup |
+| Consent | Consent given, consent text version, date and time, captured by | Yes | Record | Before payment |
+| Payment | Amount (₹500), method (cash, UPI, Razorpay), reference (receipt no. or UPI / Razorpay ID), recorded by, date and time | Yes | Record | Recorded by DEO, Sales & Mktg, Admin or Super Admin at centre |
+
+### 6.2 Tables and migrations
+
+| Table | New / existing | Purpose |
+|---|---|---|
+| `Driver` | Existing: reconcile | Core driver record, KYC status, account status, enrolled by |
+| `DriverDocument` | Existing: reconcile | Uploaded documents, category, type, expiry, R2 key |
+| `DriverKycCheck`, `DriverKycDecision` | Existing: reconcile | KYC review results (used by the KYC review page) |
+| `PaymentIntent` | Existing: reconcile | Razorpay and centre payments |
+| `AuditLog` | Existing | Every edit, view of documents, payment and consent |
+| `MasterListItem` | Existing: check | Lookups (document types, languages, locations, durations) |
+| `driver_addresses`, `driver_health`, `driver_languages`, `driver_education`, `driver_employment` | New (proposed) | Personal Details sections |
+| `driver_preferences` | New (proposed) | Preferences tab |
+| `driver_consents` | New (proposed) | Consent with text version and who captured it |
+| `driver_status_history` | New (proposed) | Every KYC and account status change |
+| `notifications` | New (proposed) | Email and SMS log |
+
+### 6.3 Validation
+
+| Rule | Where |
+|---|---|
+| Every field rule in 6.1 | Both (Angular reactive forms + Zod in API) |
+| File size (5 MB) and type (GIF, PNG, PDF, JPG) | Both |
+| Document not expired | Both |
+| Duplicate block on phone, email, driving licence number | API |
+| Duplicate warning (not block) on Aadhaar last 4 + name + date of birth | API |
+| Consent recorded before payment | API |
+| Payment recorded before submit | API |
+| Role and field access per 2.1 and 2.2 | API |
+
+### 6.4 Sensitive data
+
+| Data | Handling |
+|---|---|
+| Aadhaar number | Store last 4 digits only. Image in private R2 bucket |
+| PAN, driving licence numbers | Masked per 2.2. Driving licence number unique |
+| Health details and documents | Hidden from Admin and Support. Private R2 bucket. Every view audit logged |
+| Address, date of birth | Masked per 2.2 |
+| All documents | Private R2 bucket, short-lived signed URLs, every view audit logged |
+| Payments | Who recorded, date and time, method, reference, consent details |
+
+### 6.5 Client-side storage
+
+| Data | Where | Why |
+|---|---|---|
+| Sign-in session | Secure httpOnly cookie | Not readable by JavaScript |
+| Saved sections | Server | Source of truth, resumes on any device |
+| Unsaved typing in the current section (non-sensitive fields only) | Session storage | Survives refresh, cleared when the tab closes |
+| Sensitive fields (ID numbers, date of birth, health, addresses) | Memory only, never browser storage | Privacy, shared devices at the centre |
+| Last open tab | Session storage | Return to the same tab |
+| Staff device at the centre | Session storage cleared on logout and when switching driver | Stops one driver's data showing for the next |
+
+### 6.6 Editing after submission
+
+| Stage | Driver | DEO / Sales & Mktg | Admin / Super Admin |
+|---|---|---|---|
+| Draft | Edit everything | Edit everything allowed to them | Edit everything |
+| Submitted / under review | Locked | Locked | Locked (read only) |
+| Changes requested by the validator | Only flagged sections or documents | Same | Same |
+| Approved: preferences, languages, job locations | Edit directly | Edit directly | Edit directly |
+| Approved: phone, email | Edit, then OTP re-verify | ❌ | Edit, then OTP re-verify |
+| Approved: name, date of birth, address, ID numbers, documents | Change request, goes back to KYC Validator | Same | Same, no bypass |
+
+Every edit is logged (who, when, old value, new value). A KYC change request does not suspend an active driver; the old approved data stays in use until the new data is approved.
+
+### 6.7 Status rules
+
+- New application: KYC `pending` until submitted, then `under_review`.
+- No valid documents within **30 days** of application: KYC `unapproved` and the driver is eligible for a refund.
+- **2 months before** a driving licence or police verification expires: notification only (see 2.3).
+- **On the expiry date**: KYC goes back to `pending`.
+- **15 days after expiry** without an approved replacement: account `suspended` automatically.
+- New document uploaded at any point: goes to the KYC Validator before the driver is active again.
+
+## 7. Error handling
+
+| Case | What the user sees | Source |
+|---|---|---|
+| No internet | "You're offline. Your unsaved changes are kept on this tab." Save disabled | Developer |
+| Invalid input | Red message under the field (for example "Enter a 10-digit mobile number.") plus summary at the top of the section | Developer |
+| Not allowed (403) | "You don't have access to this page." | Developer |
+| Not found (404) | "Driver not found." | Developer |
+| Server error (5xx) | "Couldn't save. Try again." with Retry. Nothing typed is lost | Developer |
+| Timeout | "Couldn't save. Try again." with Retry | Developer |
+| File too large or wrong type | "File must be PDF, JPG, PNG or GIF and under 5 MB." | Developer |
+| Expired document | "This document expired on <date>. Please upload a valid one." | Developer |
+| Payment failed | "Payment didn't go through. No money was taken." with Retry | Developer |
+| Duplicate driver | "A driver with this phone number is already registered." | Developer |
+| Possible duplicate (Aadhaar last 4 + name + DOB) | "Possible duplicate. Check before continuing." (warning, not a block) | *(derived)* |
+
+## 8. Must have / must not have
+
+### 8.1 Must have
+
+1. Same form for every creator. Driver sees "Application", staff see "Add Driver".
+2. Three tabs: Personal Details, Documents, Preferences. Each section has its own Save.
+3. Progress % showing how complete the application is.
+4. Documents: category → type → file. Expiry date for driving licence and police verification. Expired documents rejected.
+5. Consent before the ₹500 fee. Cash, UPI or Razorpay at the centre. UPI or Razorpay online.
+6. Every edit, payment and consent recorded with who and when.
+7. Role visibility follows 2.2.
+8. Mobile first, responsive, WCAG 2.2 AA.
+9. Duplicate check before the application is created.
+10. Sensitive data never in browser storage.
+11. `noindex`.
+12. Editing after submission follows 6.6.
+
+### 8.2 Must not have
+
+1. KYC approval or rejection (lives on the KYC review page).
+2. Account status changes (Admin or Super Admin, on another page).
+3. Delete for Data Entry Operator or Sales & Marketing.
+4. Full Aadhaar numbers stored.
+5. Job access or driver portal access before the account is active.
+
+## 9. Reuse
+
+| Item | Value |
+|---|---|
+| Generic template | No. Built for Mera Driver only |
+| Configurable parts | Not applicable |
+
+## 10. Impact analysis
+
+| Area | Impact |
+|---|---|
+| Frontend | New Angular standalone page with 3 tabs, section forms using `shared-ui` `md-*` components (`CUSTOM_ELEMENTS_SCHEMA`), role-based labels, progress %, unsaved-changes guard, session storage rules, uploader with type, size and expiry checks, Razorpay checkout, server-rendered with `noindex`. |
+| Backend | New Drivers application endpoints, Zod validation, field masking per role, duplicate check, R2 private uploads with signed URLs, Razorpay order + webhook, centre payment recording, daily scheduled job (30-day timeout, 2-month expiry notice, expiry → pending, 15-day auto-suspend), email + SMS sending. |
+| API | 12 endpoints (section 5), root mounted, no version prefix. Must match the Flutter app's needs too. |
+| Database | Reconcile with existing `Driver`, `DriverDocument`, `DriverKycCheck`, `DriverKycDecision`, `PaymentIntent`, `MasterListItem`. Up to 9 new tables. Migration needed. |
+| Error handling | 11 cases in section 7, offline handling, retry without data loss, webhook-only payment confirmation. |
+| QA | E2E for all 5 creation roles, permission tests per role and field (2.1, 2.2), file upload limits, expiry rejection, duplicate block and warning, payment success, failure and webhook, editing locks (6.6), scheduled job timing (6.7), keyboard and screen reader checks. |
+
+## 11. Linking questions (every feature spec must answer these)
+
+1. Which roles from 2.1 can use this feature, and what does each one see per 2.2?
+2. Does this feature behave differently for the Driver ("Application") and staff ("Add Driver")?
+3. Which API endpoints from section 5 does it call, and does it need a new one?
+4. Which KYC status or account status can it change, and who is notified per 2.3?
+5. What can be edited at each stage in 6.6 (draft, under review, changes requested, approved)?
+6. Does it touch sensitive data from 6.4, and is every view or change audit logged?
+7. What is kept in browser storage per 6.5, and what is cleared on logout or driver switch?
+8. Which error cases from section 7 apply, and are there new ones?
+9. How does it affect the progress %?
+10. Does it work on a 360 px phone screen and with keyboard only?
+
+## 12. Risks and gaps
+
+| # | Risk or gap | Impact | Suggested mitigation |
+|---|---|---|---|
+| 1 | Existing `Driver`, `DriverDocument`, `DriverKycCheck`, `DriverKycDecision`, `PaymentIntent` models may not match this spec | Rework, broken existing screens | Reconciliation pass with a gap list before any migration |
+| 2 | Health records and ID documents fall under India's DPDP Act 2023 | Legal exposure | Consent records with versioned text, retention limits, audit log of every document view |
+| 3 | Cash recorded in the field by Sales & Marketing has no verification step | Fraud, payment mismatch | Open question 6 |
+| 4 | Mandatory documents per category not defined | Progress % and 30-day rule cannot be built | Open question 2 |
+| 5 | Refund flow not defined (who approves, how cash is returned) | 30-day rule incomplete | Open question 4 |
+| 6 | SMS in India needs DLT template registration | Notifications blocked at launch | Start DLT registration early |
+| 7 | Scheduled jobs (30 days, 2 months, expiry, 15 days) not yet in place | Status rules never fire | Daily job protected by `CRON_SECRET` |
+| 8 | Duplicate check on Aadhaar last 4 digits is weak | Same driver enrolled twice | Warning only, plus hard block on phone, email, driving licence |
+
+## 13. Claude recommendations
+
+Suggestions only. Not requirements until the developer accepts them.
+
+| # | Recommendation | Status |
+|---|---|---|
+| 1 | Client storage plan (6.5) | Accepted |
+| 2 | Editing after submission rules (6.6) | Accepted |
+| 3 | Store Aadhaar last 4 digits only, images in a private bucket with signed URLs | Accepted |
+| 4 | `noindex` on this page | Accepted |
+| 5 | Duplicate warning (not block) on Aadhaar last 4 + name + date of birth | Proposed |
+| 6 | Create a `mera-driver-private` R2 bucket, following the existing `msd-private` pattern | Proposed |
+| 7 | Run a reconciliation pass against `mera-driver-api` before building | Proposed |
+| 8 | Start SMS DLT registration now | Proposed |
+| 9 | Railway: region closest to India and database backups on | Proposed |
+| 10 | Admin verifies cash payments recorded in the field | Proposed |
+| 11 | Drop GIF for documents (rarely used for scans, no benefit over PNG) | Proposed |
+
+## 14. Open questions
+
+| # | Question | Owner | Raised |
+|---|---|---|---|
+| 1 | Should `/application` links open the Flutter app when installed (App Links / Universal Links)? | Developer | 2026-12-03 |
+| 2 | Which documents are mandatory in each category? | Developer | 2026-12-03 |
+| 3 | How is progress % calculated (sections saved, mandatory fields or documents)? | Developer | 2026-12-03 |
+| 4 | Refund flow: who approves, and how is a cash payment refunded? | Developer | 2026-12-03 |
+| 5 | Consent text: who writes it, and is it versioned? | Developer | 2026-12-03 |
+| 6 | Who verifies a cash payment recorded by Sales & Marketing in the field? | Developer | 2026-12-03 |
+
+## 15. Changelog
+
+| Version | Date | Change |
+|---|---|---|
+| 1.0.0 | 2026-12-03 | First spec from /page guided questions. |
+
+## Appendix: original description
+
+Add a driver Let me share the description this add a driver feature will be controlled by data operator what that's mean basically any driver can get enrolled with our mirror driver application with three way 1 is data entry operator by on over call he can capture the data of the driver and then add it into the system second marketing people visit different location for adding drivers into this 3rd is driver can itself log in and fill the application and finish his job In all case say yes Sir the driver will be get created and but the case will be pen pending because first after application he have to repay initial amount could be ₹500 and then he have to be go through with the documentation before completing documentation he cannot do anything documentation comes in a different segment one is education document 2nd is health document 3rd is about driver police verification what is about any employer or employment related document as a past history perspective and from our side from backhand side we have a role called as KYC validator He will review his old document if documents are good enough then it will be turned status as a KYC completed and then admin will activate or deactivate if KYC is not cleared or not completed then he will get remindation reminder about for So what documents are missing and how soon he can finish it Once it's all done driver will be become active and that activation will help him to get login and see his portal or you can say landing page Now that landing page can be visible by many other roles like a customer can see the driver with very specific information then driver itself can see his profile then admin super admin data entry operator KYC validator sales and marketing and Support all roles can see his profile But the biggest problem or the catch is especially when mirror driver stops seeing his profile so we need to make sure who can see what it's not main data entry operator can see everything about that driver OK .
