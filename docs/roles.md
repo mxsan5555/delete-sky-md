@@ -1,9 +1,9 @@
 ---
 title: Roles and permissions
-status: Confirmed
-version: 2.1.0
+status: Confirmed (Vendor and Company permissions TBD)
+version: 3.0.0
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Roles and permissions
@@ -25,12 +25,14 @@ Single source of truth for every role in the Mera Driver application.
 | 1 | Driver | `driver` | External | Does the jobs assigned by customers, Admin or Support. |
 | 2 | Customer | `customer` | External | Searches for and books drivers on the website or mobile app. |
 | 3 | Data Entry Operator | `data_entry_operator` | Internal | Enrols drivers and helps them complete their application. |
-| 4 | Sales & Marketing | `sales_marketing` | Internal | Enrols drivers and brings in customers from the field. |
+| 4 | Sales & Marketing | `sales_marketing` | Internal | Enrols drivers from the field. |
 | 5 | KYC Validator | `kyc_validator` | Internal | Verifies drivers before they can work. |
 | 6 | Admin | `admin` | Internal | Runs daily operations and manages users and staff. |
 | 7 | Super Admin | `super_admin` | Internal | Has full control of the whole system, including Admins. |
 | 8 | Support | `support` | Internal | Helps drivers and customers and creates jobs for drivers. |
 | 9 | Contributor | `contributor` | Internal | Creates static website pages. Has no access to user records. |
+| 10 | Vendor | `vendor` | External | Brings drivers in bulk. |
+| 11 | Company | `company` | External | Requests drivers in bulk for its own business. |
 
 ## 2. Legend
 
@@ -40,6 +42,8 @@ Single source of truth for every role in the Mera Driver application.
 | Own | Only the user's own record |
 | Mine | Only records this user brought in |
 | Partial | Only some fields or actions. The page or feature spec defines which |
+| Own, Partial | Own profile only, except the email and phone used for login. To change those, the user sends a request to Admin (Super Admin for an Admin) |
+| TBD | Not decided yet |
 | ❌ | Not allowed |
 
 **Change status** means activate, deactivate or suspend the account. **KYC status only** means the role can change KYC status (pending, under review, approved, unapproved) but never the account status.
@@ -47,6 +51,8 @@ Single source of truth for every role in the Mera Driver application.
 ## 3. Role impact tables
 
 Each table shows one role as the **target** and what every role (rows) can do to it.
+
+Customers always create their own account. No internal role creates a customer.
 
 ### 3.1 Driver
 
@@ -61,6 +67,8 @@ Each table shows one role as the **target** and what every role (rows) can do to
 | Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Support | Partial | ❌ | Partial | ❌ | ❌ | ❌ |
 | Contributor | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Vendor | TBD | TBD | TBD | TBD | TBD | TBD |
+| Company | TBD | TBD | TBD | TBD | TBD | TBD |
 
 ### 3.2 Customer
 
@@ -69,12 +77,14 @@ Each table shows one role as the **target** and what every role (rows) can do to
 | Driver | Partial | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Customer | Own | Own | Own | ❌ | Own | ❌ |
 | Data Entry Operator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Sales & Marketing | Mine | ✅ | Mine | ❌ | Mine | ❌ |
+| Sales & Marketing | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | KYC Validator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Admin | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
+| Super Admin | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
 | Support | Partial | ❌ | Partial | ❌ | ❌ | ❌ |
 | Contributor | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Vendor | TBD | TBD | TBD | TBD | TBD | TBD |
+| Company | TBD | TBD | TBD | TBD | TBD | TBD |
 
 ### 3.3 Data Entry Operator
 
@@ -82,13 +92,15 @@ Each table shows one role as the **target** and what every role (rows) can do to
 |---|---|---|---|---|---|---|
 | Driver | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Customer | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Data Entry Operator | Own | ❌ | Own | ❌ | ❌ | ❌ |
+| Data Entry Operator | Own | ❌ | Own, Partial | ❌ | ❌ | ❌ |
 | Sales & Marketing | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | KYC Validator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Support | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Contributor | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Vendor | TBD | TBD | TBD | TBD | TBD | TBD |
+| Company | TBD | TBD | TBD | TBD | TBD | TBD |
 
 ### 3.4 Sales & Marketing
 
@@ -97,12 +109,14 @@ Each table shows one role as the **target** and what every role (rows) can do to
 | Driver | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Customer | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Data Entry Operator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Sales & Marketing | Own | ❌ | Own | ❌ | ❌ | ❌ |
+| Sales & Marketing | Own | ❌ | Own, Partial | ❌ | ❌ | ❌ |
 | KYC Validator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Support | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Contributor | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Vendor | TBD | TBD | TBD | TBD | TBD | TBD |
+| Company | TBD | TBD | TBD | TBD | TBD | TBD |
 
 ### 3.5 KYC Validator
 
@@ -112,11 +126,13 @@ Each table shows one role as the **target** and what every role (rows) can do to
 | Customer | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Data Entry Operator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Sales & Marketing | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| KYC Validator | Own | ❌ | Own | ❌ | ❌ | ❌ |
+| KYC Validator | Own | ❌ | Own, Partial | ❌ | ❌ | ❌ |
 | Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Support | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Contributor | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Vendor | TBD | TBD | TBD | TBD | TBD | TBD |
+| Company | TBD | TBD | TBD | TBD | TBD | TBD |
 
 ### 3.6 Admin
 
@@ -127,10 +143,12 @@ Each table shows one role as the **target** and what every role (rows) can do to
 | Data Entry Operator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Sales & Marketing | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | KYC Validator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Admin | Own | ❌ | Own | ❌ | ❌ | ❌ |
+| Admin | Own | ❌ | Own, Partial | ❌ | ❌ | ❌ |
 | Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Support | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Contributor | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Vendor | TBD | TBD | TBD | TBD | TBD | TBD |
+| Company | TBD | TBD | TBD | TBD | TBD | TBD |
 
 ### 3.7 Super Admin
 
@@ -145,20 +163,24 @@ Each table shows one role as the **target** and what every role (rows) can do to
 | Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Support | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Contributor | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Vendor | TBD | TBD | TBD | TBD | TBD | TBD |
+| Company | TBD | TBD | TBD | TBD | TBD | TBD |
 
 ### 3.8 Support
 
 | Acting role | View | Create | Edit | Delete | Export | Change status |
 |---|---|---|---|---|---|---|
-| Driver | Partial | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Customer | Partial | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Driver | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Customer | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Data Entry Operator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Sales & Marketing | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | KYC Validator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Support | Own | ❌ | Own | ❌ | ❌ | ❌ |
+| Support | Own | ❌ | Own, Partial | ❌ | ❌ | ❌ |
 | Contributor | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Vendor | TBD | TBD | TBD | TBD | TBD | TBD |
+| Company | TBD | TBD | TBD | TBD | TBD | TBD |
 
 ### 3.9 Contributor
 
@@ -172,7 +194,41 @@ Each table shows one role as the **target** and what every role (rows) can do to
 | Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Support | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Contributor | Own | ❌ | Own | ❌ | ❌ | ❌ |
+| Contributor | Own | ❌ | Own, Partial | ❌ | ❌ | ❌ |
+| Vendor | TBD | TBD | TBD | TBD | TBD | TBD |
+| Company | TBD | TBD | TBD | TBD | TBD | TBD |
+
+### 3.10 Vendor
+
+| Acting role | View | Create | Edit | Delete | Export | Change status |
+|---|---|---|---|---|---|---|
+| Driver | TBD | TBD | TBD | TBD | TBD | TBD |
+| Customer | TBD | TBD | TBD | TBD | TBD | TBD |
+| Data Entry Operator | TBD | TBD | TBD | TBD | TBD | TBD |
+| Sales & Marketing | TBD | TBD | TBD | TBD | TBD | TBD |
+| KYC Validator | TBD | TBD | TBD | TBD | TBD | TBD |
+| Admin | TBD | TBD | TBD | TBD | TBD | TBD |
+| Super Admin | TBD | TBD | TBD | TBD | TBD | TBD |
+| Support | TBD | TBD | TBD | TBD | TBD | TBD |
+| Contributor | TBD | TBD | TBD | TBD | TBD | TBD |
+| Vendor | TBD | TBD | TBD | TBD | TBD | TBD |
+| Company | TBD | TBD | TBD | TBD | TBD | TBD |
+
+### 3.11 Company
+
+| Acting role | View | Create | Edit | Delete | Export | Change status |
+|---|---|---|---|---|---|---|
+| Driver | TBD | TBD | TBD | TBD | TBD | TBD |
+| Customer | TBD | TBD | TBD | TBD | TBD | TBD |
+| Data Entry Operator | TBD | TBD | TBD | TBD | TBD | TBD |
+| Sales & Marketing | TBD | TBD | TBD | TBD | TBD | TBD |
+| KYC Validator | TBD | TBD | TBD | TBD | TBD | TBD |
+| Admin | TBD | TBD | TBD | TBD | TBD | TBD |
+| Super Admin | TBD | TBD | TBD | TBD | TBD | TBD |
+| Support | TBD | TBD | TBD | TBD | TBD | TBD |
+| Contributor | TBD | TBD | TBD | TBD | TBD | TBD |
+| Vendor | TBD | TBD | TBD | TBD | TBD | TBD |
+| Company | TBD | TBD | TBD | TBD | TBD | TBD |
 
 ## 4. Changelog
 
@@ -185,3 +241,4 @@ Each table shows one role as the **target** and what every role (rows) can do to
 | 1.1.0 | 2026-12-03 | Added role descriptions and usage rules. |
 | 2.0.0 | 2026-12-03 | Simplified to roles, purpose and CRUD only. Removed all page and feature details. |
 | 2.1.0 | 2026-12-03 | KYC Validator changes KYC status only. Account status (active, deactivated, suspended) stays with Admin and Super Admin. |
+| 3.0.0 | 2026-12-04 | Added Vendor and Company (permissions TBD). Customers create their own account only; Sales & Marketing, Admin and Super Admin cannot create customers, and Sales & Marketing has no customer access. Staff and Contributor self-edit is partial: login email and phone change only through a request to Admin. Driver and Customer cannot see Support records. |
