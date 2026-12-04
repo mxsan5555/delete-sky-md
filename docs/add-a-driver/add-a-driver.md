@@ -3,7 +3,7 @@ page: Add a Driver
 slug: add-a-driver
 app: mera-driver (Angular 21) + mera-driver-api (Express, Prisma, PostgreSQL)
 status: Draft
-version: 1.1.0
+version: 1.2.0
 created: 2026-12-03
 updated: 2026-12-04
 roles_source: docs/roles.md (v2.1.0)
@@ -55,7 +55,8 @@ Two separate statuses:
 | Full address | ✅ | ❌ | City only | ✅ | ✅ | ✅ | ✅ | City only |
 | Date of birth, ID numbers | ✅ | ❌ | Masked | Masked | ✅ | Masked | ✅ | ❌ |
 | ₹500 fee payment status | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | Status only |
-| Documents (education, health, police, employment) | ✅ | ❌ | Uploaded / missing | Uploaded / missing | ✅ | ✅ | ✅ | ❌ |
+| Documents (education, health, police, employment) | ✅ | ❌ | ✅ (not the Aadhaar image) | ✅ (not the Aadhaar image) | ✅ | ✅ | ✅ | ❌ |
+| Aadhaar number and image | By stage, see [document-upload 2.2](./document-upload/document-upload.md) | ❌ | Last 4, no image | Last 4, no image | By stage | By stage | By stage | ❌ |
 | KYC reviewer notes | Rejection reason | ❌ | Rejection reason | Rejection reason | ✅ | ✅ | ✅ | Rejection reason |
 
 Contributor: no access. Masking happens in the API, never in the browser.
@@ -69,7 +70,8 @@ Locked for Data Entry Operator and Sales & Marketing: OTP-verified phone, email,
 | Event | Who is notified | Channel |
 |---|---|---|
 | Any KYC status change (pending, approved, unapproved, suspended) with reason | KYC Validator, Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS |
-| Driver submits documents for KYC | KYC Validator, Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS |
+| Driver submits documents for KYC | KYC Validator, Driver | Email + SMS |
+| Document uploaded or removed while KYC is under review (changes requested) | KYC Validator, Driver | Email + SMS |
 | KYC approved, driver ready to activate | KYC Validator, Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS |
 | Missing document reminder (lists missing documents and deadline) | KYC Validator, Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS |
 | Document expires in 2 months (notice only, no status change) | KYC Validator, Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS |
@@ -83,7 +85,7 @@ Locked for Data Entry Operator and Sales & Marketing: OTP-verified phone, email,
 | # | Feature | Slug | Release | Shared with | Status | Spec |
 |---|---|---|---|---|---|---|
 | 1 | Personal Details tab (personal info, addresses, health, languages, education, employment; save per section) | `personal-details` | First | Driver dashboard (progress %) | Specified | [personal-details](./personal-details/personal-details.md) |
-| 2 | Documents tab (category → type → file, expiry capture, expired rejected) | `document-upload` | First | KYC review page | Not started | [document-upload](./document-upload/document-upload.md) |
+| 2 | Documents tab (category → type → file, expiry capture, expired rejected) | `document-upload` | First | KYC review page | Specified | [document-upload](./document-upload/document-upload.md) |
 | 3 | Preferences tab (job duration, outstation, long term, customer language, job locations) | `job-preferences` | First | Driver portal | Not started | [job-preferences](./job-preferences/job-preferences.md) |
 | 4 | Consent and ₹500 application fee (cash, UPI, Razorpay) | `consent-and-fee` | First | None | Not started | [consent-and-fee](./consent-and-fee/consent-and-fee.md) |
 | 5 | Submit and KYC status tracking | `kyc-status-tracking` | First | Driver dashboard, KYC review page | Not started | [kyc-status-tracking](./kyc-status-tracking/kyc-status-tracking.md) |
@@ -129,7 +131,8 @@ Follows the existing `mera-driver-api` convention: routes at root, no `/api/v1` 
 | Save one section | PATCH | `/drivers/:driverId/sections/:section` | New | Same as create |
 | Upload document | POST | `/drivers/:driverId/documents` | New | Same as create |
 | List documents | GET | `/drivers/:driverId/documents` | New | Same as create |
-| Remove document (draft or changes requested only) | DELETE | `/drivers/:driverId/documents/:documentId` | New | Driver, DEO, Sales & Mktg, Admin, Super Admin |
+| Remove document (soft delete) | DELETE | `/drivers/:driverId/documents/:documentId` | New | Draft: Driver, DEO, Sales & Mktg, Admin, Super Admin. Changes requested or active: Driver only |
+| Open a document file (5-minute signed URL, audit logged) | GET | `/drivers/:driverId/documents/:documentId/file` | New (added by document-upload) | Per 2.2 |
 | Save preferences | PUT | `/drivers/:driverId/preferences` | New | Same as create |
 | Record consent | POST | `/drivers/:driverId/consent` | New | Same as create |
 | Start payment (Razorpay) or record cash / UPI at centre | POST | `/drivers/:driverId/payments` | New (reconcile with `PaymentIntent`) | Online: Driver. Centre: DEO, Sales & Mktg, Admin, Super Admin |
@@ -168,10 +171,12 @@ API notes: uploads max 5 MB, types GIF, PNG, PDF, JPG, stored in a private R2 bu
 | Education | Board or university, year passed | No | Text, year | Year not in the future |
 | Employment (0 or more rows) | Employer, role, from date, to date, current job, reason for leaving | No | Mixed | To date after from date |
 | Documents | Category | Yes | Select | Personal, Education, Health, Police verification, Employment history |
-| Documents | Type | Yes | Select | Personal: Aadhaar, PAN, driving licence. Education: 10th, 12th, others. Health: health certificate, others |
-| Documents | File | Yes | File | GIF, PNG, PDF, JPG, max 5 MB |
-| Documents | Document number | No | Text | Driving licence number unique. Aadhaar: last 4 digits only |
-| Documents | Expiry date | Yes for driving licence and police verification | Date | Must be in the future |
+| Documents | Type | Yes | Select | Personal ID: driving licence, PAN. Personal address proof: Aadhaar, electricity bill, ration card, water bill. Education: 10th, 12th, others. Health: health certificate, others. Police verification. Employment |
+| Documents | File | Yes | File | GIF, PNG, PDF, JPG, 1 or 2 files, max 5 MB each |
+| Documents | Document number | Driving licence, PAN, Aadhaar (full 12 digits), police verification | Text | Driving licence unique, Indian format. PAN `ABCDE1234F` |
+| Documents | Issue date | Driving licence, police verification, health certificate | Date | Not in the future |
+| Documents | Expiry date | Driving licence, police verification | Date | Must be in the future |
+| Documents | Mandatory set | Driving licence, 1 address proof, police verification, 1 education document, health certificate | | Full per-type table in [document-upload 5.1](./document-upload/document-upload.md) |
 | Preferences | Job duration | Yes | Multi-select | 1 h, 2 h, 6 h, half day, day, night |
 | Preferences | Outstation | No | Multi-select | Up to 3 days, more than 3 days |
 | Preferences | Long term | No | Multi-select | Month, quarter, year |
@@ -213,9 +218,9 @@ API notes: uploads max 5 MB, types GIF, PNG, PDF, JPG, stored in a private R2 bu
 
 | Data | Handling |
 |---|---|
-| Aadhaar number | Store last 4 digits only. Image in private R2 bucket |
+| Aadhaar number | Full 12 digits stored encrypted in a separate, access-controlled store. Masked by role and stage (document-upload 2.2). Real full card image in private R2 bucket |
 | PAN, driving licence numbers | Masked per 2.2. Driving licence number unique |
-| Health details and documents | Hidden from Admin and Support. Private R2 bucket. Every view audit logged |
+| Health details and documents | Per 2.2 (Admin sees health documents; Support does not). Private R2 bucket. Every view audit logged |
 | Address, date of birth | Masked per 2.2 |
 | All documents | Private R2 bucket, short-lived signed URLs, every view audit logged |
 | Payments | Who recorded, date and time, method, reference, consent details |
@@ -237,7 +242,7 @@ API notes: uploads max 5 MB, types GIF, PNG, PDF, JPG, stored in a private R2 bu
 |---|---|---|---|
 | Draft | Edit everything | Edit everything allowed to them | Edit everything |
 | Submitted / under review | Locked | Locked | Locked (read only) |
-| Changes requested by the validator | Only flagged sections or documents | Same | Same |
+| Changes requested by the validator | Only flagged sections or documents | Same (documents: ❌, driver only) | Same (documents: ❌, driver only) |
 | Approved: preferences, languages, job locations | Edit directly | Edit directly | Edit directly |
 | Any stage: OTP-verified phone, email, driving licence and police verification expiry dates, uploaded documents | Per rows above | ❌ locked | Per rows above |
 | Approved: phone, email | Edit, then OTP re-verify | ❌ | Edit, then OTP re-verify |
@@ -277,7 +282,7 @@ Every edit is logged (who, when, old value, new value). A KYC change request doe
 1. Same form for every creator. Driver sees "Application", staff see "Add Driver".
 2. Three tabs: Personal Details, Documents, Preferences. Each section has its own Save.
 3. Progress % showing how complete the application is.
-4. Documents: category → type → file. Expiry date for driving licence and police verification. Expired documents rejected.
+4. Documents: category → type → details → 1 or 2 files. Number, issue date and expiry date for driving licence and police verification. Expired documents rejected.
 5. Consent before the ₹500 fee. Cash, UPI or Razorpay at the centre. UPI or Razorpay online.
 6. Every edit, payment and consent recorded with who and when.
 7. Role visibility follows 2.2.
@@ -294,7 +299,7 @@ Every edit is logged (who, when, old value, new value). A KYC change request doe
 1. KYC approval or rejection (lives on the KYC review page).
 2. Account status changes (Admin or Super Admin, on another page).
 3. Delete for Data Entry Operator or Sales & Marketing.
-4. Full Aadhaar numbers stored.
+4. Full Aadhaar number shown to roles or stages not allowed by document-upload 2.2.
 5. Job access or driver portal access before the account is active.
 
 ## 9. Reuse
@@ -329,6 +334,7 @@ Every edit is logged (who, when, old value, new value). A KYC change request doe
 10. Does it work on a 360 px phone screen and with keyboard only?
 11. Does it follow the tab gating rule (next tab disabled until every mandatory field is saved)?
 12. Does it handle 409 conflicts using `updated_at`?
+13. Does it respect Aadhaar masking by role and stage, for both the number and the image?
 
 ## 12. Risks and gaps
 
@@ -337,7 +343,8 @@ Every edit is logged (who, when, old value, new value). A KYC change request doe
 | 1 | Existing `Driver`, `DriverDocument`, `DriverKycCheck`, `DriverKycDecision`, `PaymentIntent` models may not match this spec | Rework, broken existing screens | Reconciliation pass with a gap list before any migration |
 | 2 | Health records and ID documents fall under India's DPDP Act 2023 | Legal exposure | Consent records with versioned text, retention limits, audit log of every document view |
 | 3 | Cash recorded in the field by Sales & Marketing has no verification step | Fraud, payment mismatch | Open question 6 |
-| 4 | Mandatory documents per category not defined | Progress % and 30-day rule cannot be built | Open question 2 |
+| 4 | ~~Mandatory documents per category not defined~~ Resolved in document-upload | | |
+| 9 | Full Aadhaar numbers and card images stored | UIDAI compliance exposure | Encrypted separate store, strict masking, legal review (open question 12) |
 | 5 | Refund flow not defined (who approves, how cash is returned) | 30-day rule incomplete | Open question 4 |
 | 6 | SMS in India needs DLT template registration | Notifications blocked at launch | Start DLT registration early |
 | 7 | Scheduled jobs (30 days, 2 months, expiry, 15 days) not yet in place | Status rules never fire | Daily job protected by `CRON_SECRET` |
@@ -366,7 +373,7 @@ Suggestions only. Not requirements until the developer accepts them.
 | # | Question | Owner | Raised |
 |---|---|---|---|
 | 1 | Should `/application` links open the Flutter app when installed (App Links / Universal Links)? | Developer | 2026-12-03 |
-| 2 | Which documents are mandatory in each category? | Developer | 2026-12-03 |
+| 2 | ~~Which documents are mandatory in each category?~~ Answered 2026-12-04: see document-upload 5.1 | Developer | 2026-12-03 |
 | 3 | How is progress % calculated (sections saved, mandatory fields or documents)? | Developer | 2026-12-03 |
 | 4 | Refund flow: who approves, and how is a cash payment refunded? | Developer | 2026-12-03 |
 | 5 | Consent text: who writes it, and is it versioned? | Developer | 2026-12-03 |
@@ -374,7 +381,9 @@ Suggestions only. Not requirements until the developer accepts them.
 | 7 | Customers see the driver photo, but it is stored in a private bucket. How is the customer-facing photo served? | Developer | 2026-12-04 |
 | 8 | Roles v3.0.0 adds Vendor (bulk drivers) and Company. Can a Vendor create drivers on this page? Update `roles_source` once decided | Developer | 2026-12-04 |
 | 9 | Admin now sees health documents (2.2), but personal-details hides known medical conditions from Admin. Align? | Developer | 2026-12-04 |
-| 10 | KYC Validator is no longer notified when a driver submits documents (2.3). How does the validator learn a review is waiting (queue only)? | Developer | 2026-12-04 |
+| 10 | ~~KYC Validator not notified on submission~~ Answered 2026-12-04: KYC Validator is notified (2.3) | Developer | 2026-12-04 |
+| 11 | If an active driver removes a mandatory document, does KYC go back to `pending`? | Developer | 2026-12-04 |
+| 12 | Legal review of storing full Aadhaar numbers and full card images (UIDAI compliance) | Developer | 2026-12-04 |
 
 ## 15. Changelog
 
@@ -382,6 +391,7 @@ Suggestions only. Not requirements until the developer accepts them.
 |---|---|---|
 | 1.0.0 | 2026-12-03 | First spec from /page guided questions. |
 | 1.1.0 | 2026-12-04 | Feature personal-details specified. Added 3 APIs, tab gating, locked fields, Support edit moved to profile view, 2 linking questions, 4 open questions. Developer edits to 2.2 and 2.3 kept. |
+| 1.2.0 | 2026-12-04 | Feature document-upload specified. Staff view files, full Aadhaar stored encrypted with stage masking, review-time notifications to Driver and KYC Validator only, staff document actions in draft only, file view API, per-type document details, open question 2 and 10 closed, 2 new open questions. |
 
 ## Appendix: original description
 
