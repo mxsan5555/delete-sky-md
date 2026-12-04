@@ -3,9 +3,9 @@ page: Add a Driver
 slug: add-a-driver
 app: mera-driver (Angular 21) + mera-driver-api (Express, Prisma, PostgreSQL)
 status: Draft
-version: 1.0.0
+version: 1.1.0
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-04
 roles_source: docs/roles.md (v2.1.0)
 ---
 
@@ -38,7 +38,7 @@ Role definitions and role-to-role CRUD live in `docs/roles.md`. This section cov
 | KYC Validator | ✅ | ❌ | ❌ | ❌ | ❌ | KYC status only (not on this page) |
 | Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (not on this page) |
 | Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (not on this page) |
-| Support | Partial (see 2.2) | ❌ | Partial | ❌ | ❌ | ❌ |
+| Support | Partial (see 2.2) | ❌ | ❌ on this page (edits contact details on the driver profile view page) | ❌ | ❌ | ❌ |
 | Contributor | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
 Two separate statuses:
@@ -51,24 +51,28 @@ Two separate statuses:
 | Section | Driver | Customer | DEO | Sales & Mktg | KYC | Admin | Super Admin | Support |
 |---|---|---|---|---|---|---|---|---|
 | Name, photo, rating, experience, languages | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Phone, email | ✅ | ❌ | ✅ | ✅ | Masked | ✅ | ✅ | Masked |
+| Phone, email | ✅ | ❌ | ✅ | ✅ | Masked | ✅ | ✅ | ✅ |
 | Full address | ✅ | ❌ | City only | ✅ | ✅ | ✅ | ✅ | City only |
 | Date of birth, ID numbers | ✅ | ❌ | Masked | Masked | ✅ | Masked | ✅ | ❌ |
 | ₹500 fee payment status | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | Status only |
-| Documents (education, health, police, employment) | ✅ | ❌ | Uploaded / missing | Uploaded / missing | ✅ | ✅ (not health) | ✅ | ❌ |
+| Documents (education, health, police, employment) | ✅ | ❌ | Uploaded / missing | Uploaded / missing | ✅ | ✅ | ✅ | ❌ |
 | KYC reviewer notes | Rejection reason | ❌ | Rejection reason | Rejection reason | ✅ | ✅ | ✅ | Rejection reason |
 
 Contributor: no access. Masking happens in the API, never in the browser.
+
+Personal Details fields (height, weight, blood group, medical conditions, languages, education, employment): see [personal-details 2.2](./personal-details/personal-details.md).
+
+Locked for Data Entry Operator and Sales & Marketing: OTP-verified phone, email, driving licence expiry date, police verification expiry date, any uploaded document.
 
 ### 2.3 Roles affected without opening the page
 
 | Event | Who is notified | Channel |
 |---|---|---|
-| Any KYC status change (pending, approved, unapproved, suspended) with reason | Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS |
-| Driver submits documents for KYC | KYC Validator | Email + SMS |
-| KYC approved, driver ready to activate | Admin | Email + SMS |
-| Missing document reminder (lists missing documents and deadline) | All roles connected to the driver | Email + SMS |
-| Document expires in 2 months (notice only, no status change) | Driver, KYC Validator, Admin, Super Admin, enrolling Data Entry Operator | Email + SMS |
+| Any KYC status change (pending, approved, unapproved, suspended) with reason | KYC Validator, Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS |
+| Driver submits documents for KYC | KYC Validator, Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS |
+| KYC approved, driver ready to activate | KYC Validator, Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS |
+| Missing document reminder (lists missing documents and deadline) | KYC Validator, Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS |
+| Document expires in 2 months (notice only, no status change) | KYC Validator, Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS |
 
 "Enrolling" means only the staff member who created this driver, not every user with that role.
 
@@ -78,7 +82,7 @@ Contributor: no access. Masking happens in the API, never in the browser.
 
 | # | Feature | Slug | Release | Shared with | Status | Spec |
 |---|---|---|---|---|---|---|
-| 1 | Personal Details tab (personal info, addresses, health, languages, education, employment; save per section) | `personal-details` | First | Driver dashboard (progress %) | Not started | [personal-details](./personal-details/personal-details.md) |
+| 1 | Personal Details tab (personal info, addresses, health, languages, education, employment; save per section) | `personal-details` | First | Driver dashboard (progress %) | Specified | [personal-details](./personal-details/personal-details.md) |
 | 2 | Documents tab (category → type → file, expiry capture, expired rejected) | `document-upload` | First | KYC review page | Not started | [document-upload](./document-upload/document-upload.md) |
 | 3 | Preferences tab (job duration, outstation, long term, customer language, job locations) | `job-preferences` | First | Driver portal | Not started | [job-preferences](./job-preferences/job-preferences.md) |
 | 4 | Consent and ₹500 application fee (cash, UPI, Razorpay) | `consent-and-fee` | First | None | Not started | [consent-and-fee](./consent-and-fee/consent-and-fee.md) |
@@ -132,6 +136,9 @@ Follows the existing `mera-driver-api` convention: routes at root, no `/api/v1` 
 | Razorpay webhook | POST | `/payments/webhook` | New | Razorpay (signature verified) |
 | Submit for KYC | POST | `/drivers/:driverId/submit` | New | Same as create |
 | Dropdown lists (document types, languages, locations, job durations) | GET | `/lookups/:type` | New (check `MasterListItem`) | Logged in |
+| Send phone OTP | POST | `/drivers/:driverId/phone/otp` | New (added by personal-details) | Same as create |
+| Verify phone OTP | POST | `/drivers/:driverId/phone/verify` | New (added by personal-details) | Same as create |
+| Upload driver photo | POST | `/drivers/:driverId/photo` | New (added by personal-details) | Same as create |
 
 API notes: uploads max 5 MB, types GIF, PNG, PDF, JPG, stored in a private R2 bucket and opened only through short-lived signed URLs. All input validated with Zod in the API. Payment status changes only on a verified webhook or a recorded centre payment, never on a client callback.
 
@@ -232,6 +239,7 @@ API notes: uploads max 5 MB, types GIF, PNG, PDF, JPG, stored in a private R2 bu
 | Submitted / under review | Locked | Locked | Locked (read only) |
 | Changes requested by the validator | Only flagged sections or documents | Same | Same |
 | Approved: preferences, languages, job locations | Edit directly | Edit directly | Edit directly |
+| Any stage: OTP-verified phone, email, driving licence and police verification expiry dates, uploaded documents | Per rows above | ❌ locked | Per rows above |
 | Approved: phone, email | Edit, then OTP re-verify | ❌ | Edit, then OTP re-verify |
 | Approved: name, date of birth, address, ID numbers, documents | Change request, goes back to KYC Validator | Same | Same, no bypass |
 
@@ -278,6 +286,8 @@ Every edit is logged (who, when, old value, new value). A KYC change request doe
 10. Sensitive data never in browser storage.
 11. `noindex`.
 12. Editing after submission follows 6.6.
+13. Tab gating: the next tab and Next button stay disabled until every mandatory field on the current tab is saved (Personal Details also needs the phone OTP verified). Personal Details, then Documents, then Preferences.
+14. Progress % shown once at page level as overall completion, not per tab.
 
 ### 8.2 Must not have
 
@@ -317,6 +327,8 @@ Every edit is logged (who, when, old value, new value). A KYC change request doe
 8. Which error cases from section 7 apply, and are there new ones?
 9. How does it affect the progress %?
 10. Does it work on a 360 px phone screen and with keyboard only?
+11. Does it follow the tab gating rule (next tab disabled until every mandatory field is saved)?
+12. Does it handle 409 conflicts using `updated_at`?
 
 ## 12. Risks and gaps
 
@@ -359,12 +371,17 @@ Suggestions only. Not requirements until the developer accepts them.
 | 4 | Refund flow: who approves, and how is a cash payment refunded? | Developer | 2026-12-03 |
 | 5 | Consent text: who writes it, and is it versioned? | Developer | 2026-12-03 |
 | 6 | Who verifies a cash payment recorded by Sales & Marketing in the field? | Developer | 2026-12-03 |
+| 7 | Customers see the driver photo, but it is stored in a private bucket. How is the customer-facing photo served? | Developer | 2026-12-04 |
+| 8 | Roles v3.0.0 adds Vendor (bulk drivers) and Company. Can a Vendor create drivers on this page? Update `roles_source` once decided | Developer | 2026-12-04 |
+| 9 | Admin now sees health documents (2.2), but personal-details hides known medical conditions from Admin. Align? | Developer | 2026-12-04 |
+| 10 | KYC Validator is no longer notified when a driver submits documents (2.3). How does the validator learn a review is waiting (queue only)? | Developer | 2026-12-04 |
 
 ## 15. Changelog
 
 | Version | Date | Change |
 |---|---|---|
 | 1.0.0 | 2026-12-03 | First spec from /page guided questions. |
+| 1.1.0 | 2026-12-04 | Feature personal-details specified. Added 3 APIs, tab gating, locked fields, Support edit moved to profile view, 2 linking questions, 4 open questions. Developer edits to 2.2 and 2.3 kept. |
 
 ## Appendix: original description
 
