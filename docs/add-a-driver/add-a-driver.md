@@ -3,7 +3,7 @@ page: Add a Driver
 slug: add-a-driver
 app: mera-driver (Angular 21) + mera-driver-api (Express, Prisma, PostgreSQL)
 status: Draft
-version: 1.6.0
+version: 1.7.0
 created: 2026-12-03
 updated: 2026-12-08
 roles_source: docs/roles.md (v2.1.0)
@@ -61,6 +61,7 @@ Submit and resubmit for KYC: Driver, Data Entry Operator, Admin and Super Admin.
 | Aadhaar number and image | By stage, see [document-upload 2.2](./document-upload/document-upload.md) | ❌ | Last 4, no image | Last 4, no image | By stage | By stage | By stage | ❌ |
 | Expected Salary (Preferences tab) | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ |
 | KYC reviewer notes | Rejection reason | ❌ | Rejection reason | Rejection reason | ✅ | ✅ | ✅ | Rejection reason |
+| Missing document reminders (outstanding list, deadlines, delivery status, history) | Own list, driver-appropriate reasons | ❌ | Enrolling only, per profile permissions | Enrolling only, names only | Per profile permissions | Full history | Full history | Names and deadlines only |
 
 Contributor: no access. Masking happens in the API, never in the browser.
 
@@ -88,7 +89,7 @@ Locked for Data Entry Operator and Sales & Marketing: OTP-verified phone, email,
 | Registration fee link issued or resent | Driver | Notification (channel: consent-and-fee open question 3) |
 | Registration fee payment succeeded or failed | Driver, Admin, Super Admin | Channel: consent-and-fee open question 3 |
 | Credentials released after a confirmed payment | Driver | Email + SMS |
-| Missing document reminder (lists missing documents and deadline) | KYC Validator, Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS |
+| Missing document reminder (initial, every 7 days, final 3 days before a deadline; lists each outstanding mandatory document with its own deadline, drafts included with no deadline) | KYC Validator, Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS, tracked separately. See [missing-document-reminders](./missing-document-reminders/missing-document-reminders.md) |
 | Document expires in 2 months (notice only, no status change) | KYC Validator, Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS |
 
 "Enrolling" means only the staff member who created this driver, not every user with that role.
@@ -105,7 +106,7 @@ Locked for Data Entry Operator and Sales & Marketing: OTP-verified phone, email,
 | 4 | Consent and registration fee (separate step after KYC and credentials, payment link, ₹500 for now) | `consent-and-fee` | First | None | Specified | [consent-and-fee](./consent-and-fee/consent-and-fee.md) |
 | 5 | Submit and KYC status tracking | `kyc-status-tracking` | First | Driver dashboard, KYC review page | Specified | [kyc-status-tracking](./kyc-status-tracking/kyc-status-tracking.md) |
 | 6 | Driver activation (shared account management: activate, deactivate, suspend, reactivate by Admin and Super Admin, done on the driver profile view, not on this form) | `driver-activation` | First | Shared: admin driver pages | Specified | [driver-activation](./driver-activation/driver-activation.md) |
-| 7 | Missing document reminders | `missing-document-reminders` | First | Shared: background job | Not started | [missing-document-reminders](./missing-document-reminders/missing-document-reminders.md) |
+| 7 | Missing document reminders | `missing-document-reminders` | First | Shared: background job | Specified | [missing-document-reminders](./missing-document-reminders/missing-document-reminders.md) |
 | 8 | Document expiry and re-KYC | `document-expiry` | First | Shared: background job, KYC review page | Not started | [document-expiry](./document-expiry/document-expiry.md) |
 | 9 | Application timeout (30 days) and refund | `application-refund` | First | Shared: background job, payments | Not started | [application-refund](./application-refund/application-refund.md) |
 | 10 | KYC notifications (email + SMS) | `kyc-notifications` | First | Shared: all KYC events | Not started | [kyc-notifications](./kyc-notifications/kyc-notifications.md) |
@@ -164,6 +165,10 @@ Follows the existing `mera-driver-api` convention: routes at root, no `/api/v1` 
 | Open the registration fee page | GET | `/registration-fee/:token` | New (added by consent-and-fee) | Driver through the link, no login |
 | Admin confirms a payment (reason required) | POST | `/drivers/:driverId/payments/:paymentId/confirm` | New (added by consent-and-fee) | Admin, Super Admin |
 | Resend or regenerate a payment link | POST | `/drivers/:driverId/payment-links` | New (added by consent-and-fee) | Admin, Super Admin, Support |
+| List outstanding mandatory document requirements | GET | `/drivers/:driverId/document-requirements` | New (added by missing-document-reminders) | Driver (own), staff per 2.2 |
+| Reminder history and delivery status | GET | `/drivers/:driverId/document-reminders` | New (added by missing-document-reminders) | Per 2.2 |
+| Retry a failed reminder delivery | POST | `/drivers/:driverId/document-reminders/:reminderId/deliveries/:deliveryId/retry` | New (added by missing-document-reminders) | Admin, Super Admin |
+| Daily reminder job | POST | `/jobs/missing-document-reminders` | New (added by missing-document-reminders, check existing job convention) | `CRON_SECRET` only |
 
 API notes: uploads max 5 MB, types GIF, PNG, PDF, JPG, stored in a private R2 bucket and opened only through short-lived signed URLs. All input validated with Zod in the API. Payment status changes only on a verified webhook or a recorded centre payment, never on a client callback.
 
@@ -227,6 +232,7 @@ API notes: uploads max 5 MB, types GIF, PNG, PDF, JPG, stored in a private R2 bu
 | `driver_consents` | New (proposed) | Consent with text version and who captured it |
 | `driver_status_history` | New (proposed) | Every KYC and account status change |
 | `notifications` | New (proposed) | Email and SMS log |
+| `document_reminders` | New (proposed, by missing-document-reminders) | One row per driver per reminder cycle: requirements, deadlines, state, stop reason. Delivery rows reuse `notifications` if it fits |
 
 ### 6.3 Validation
 
@@ -367,6 +373,7 @@ Every edit is logged (who, when, old value, new value). A KYC change request doe
 15. Which fields are confidential from some roles (like Expected Salary), and does the API hide them?
 16. Which status changes does it cause, who is notified for each, and is the change logged in `driver_status_history`?
 17. Does it change the account status, what blocks a non-active account from logging in or using the portal, and who is notified?
+18. Does it send or schedule notifications, and for each: who receives it, which channel, what stops it, how are duplicates prevented, and what happens when a contact detail is missing?
 
 ## 12. Risks and gaps
 
@@ -425,6 +432,8 @@ Suggestions only. Not requirements until the developer accepts them.
 | 19 | Is "DEO" in the resubmission notice the enrolling DEO only? | Developer | 2026-12-08 |
 | 20 | Credentials are shared at payment, but the driver can't log in until activation. What does the driver see in the meantime? | Developer | 2026-12-08 |
 | 21 | How is a compliance or policy hold stored so it can block activation? No data model exists yet | Developer | 2026-12-08 |
+| 22 | Where is "approved and valid" stored per document, and which states count as an application "formally closed or abandoned"? Reminders depend on both | Developer | 2026-12-08 |
+| 23 | Should a draft application with no assigned KYC Validator send the validator reminder to every validator, or to none? | Developer | 2026-12-08 |
 
 ## 15. Changelog
 
@@ -437,6 +446,7 @@ Suggestions only. Not requirements until the developer accepts them.
 | 1.4.0 | 2026-12-08 | Feature job-preferences specified. 5 preference rows replaced by 8 groups with a state list; Sales & Marketing view only on the tab; Expected Salary hidden from KYC Validator and Support; preference change notification to Admin, Super Admin and Support; linking question 15; open questions 15 and 16. |
 | 1.5.0 | 2026-12-08 | Feature kyc-status-tracking specified. Added `changes_requested` KYC status; Sales & Marketing and Support cannot submit; event-specific notifications replace the 7-role rule for submit, changes requested, unapproved, resubmit and new documents; 2 new APIs; 30-day timer starts at the initial submission; linking question 16; open questions 17 to 19. |
 | 1.6.0 | 2026-12-08 | Feature driver-activation specified. Added `pending_activation` as a fourth account status; account status notifications; new `PATCH .../account-status` API and `driver.account_status.manage` permission; replacement-document rule in 6.7; feature index reworded as shared account management; linking question 17; open questions 20 and 21. |
+| 1.7.0 | 2026-12-08 | Feature missing-document-reminders specified. Reminder row in 2.3 reworded (drafts, final reminder, per-document deadlines); reminder row in 2.2; 4 new APIs; `document_reminders` table; linking question 18; open questions 22 and 23. |
 
 ## Appendix: original description
 
