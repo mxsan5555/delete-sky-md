@@ -3,9 +3,9 @@ page: Add a Driver
 slug: add-a-driver
 app: mera-driver (Angular 21) + mera-driver-api (Express, Prisma, PostgreSQL)
 status: Draft
-version: 1.2.0
+version: 1.6.0
 created: 2026-12-03
-updated: 2026-12-04
+updated: 2026-12-08
 roles_source: docs/roles.md (v2.1.0)
 ---
 
@@ -17,7 +17,7 @@ One shared form that enrols a driver into Mera Driver, whether the driver signs 
 
 | Item | Value |
 |---|---|
-| Purpose | Create a driver record, collect everything needed for KYC, take consent and the ₹500 fee, and submit for KYC review |
+| Purpose | Create a driver record, collect everything needed for KYC and submit for KYC review. After KYC and credential creation, a separate step takes consent and the registration fee (see [consent-and-fee](./consent-and-fee/consent-and-fee.md)) |
 | Primary users | Driver (self sign-up), Data Entry Operator (centre or phone), Sales & Marketing (field), Admin, Super Admin |
 | Labels per role | Driver sees **"Application"**. Data Entry Operator, Sales & Marketing, Admin and Super Admin see **"Add Driver"**. Same form for all. |
 | Stack | `mera-driver` Angular 21 standalone, server-rendered, responsive, mobile first. `mera-driver-api` Express + TypeScript + Prisma + Zod + PostgreSQL (`mera_driver`) on Railway. Files on Cloudflare R2. Payments via Razorpay. Separate Flutter app uses the same API. |
@@ -43,8 +43,10 @@ Role definitions and role-to-role CRUD live in `docs/roles.md`. This section cov
 
 Two separate statuses:
 
-- **KYC status** (KYC Validator): `pending`, `under_review`, `approved`, `unapproved`
-- **Account status** (Admin, Super Admin only): `active`, `deactivated`, `suspended`
+- **KYC status** (KYC Validator): `pending`, `under_review`, `changes_requested`, `approved`, `unapproved`
+- **Account status** (Admin, Super Admin only): `pending_activation`, `active`, `deactivated`, `suspended`. `pending_activation` means onboarding is done and the account waits for activation. Login is allowed only when the status is `active`. See [driver-activation](./driver-activation/driver-activation.md)
+
+Submit and resubmit for KYC: Driver, Data Entry Operator, Admin and Super Admin. Sales & Marketing and Support cannot. See [kyc-status-tracking 2](./kyc-status-tracking/kyc-status-tracking.md).
 
 ### 2.2 Field and section visibility
 
@@ -57,11 +59,16 @@ Two separate statuses:
 | ₹500 fee payment status | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | Status only |
 | Documents (education, health, police, employment) | ✅ | ❌ | ✅ (not the Aadhaar image) | ✅ (not the Aadhaar image) | ✅ | ✅ | ✅ | ❌ |
 | Aadhaar number and image | By stage, see [document-upload 2.2](./document-upload/document-upload.md) | ❌ | Last 4, no image | Last 4, no image | By stage | By stage | By stage | ❌ |
+| Expected Salary (Preferences tab) | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ |
 | KYC reviewer notes | Rejection reason | ❌ | Rejection reason | Rejection reason | ✅ | ✅ | ✅ | Rejection reason |
 
 Contributor: no access. Masking happens in the API, never in the browser.
 
+The registration fee step (consent and payment, after KYC) is the driver's only; Admin and Super Admin confirm payments and resend links, Support views status and resends links. DEO and Sales & Marketing have no role in it. See [consent-and-fee 2](./consent-and-fee/consent-and-fee.md).
+
 Personal Details fields (height, weight, blood group, medical conditions, languages, education, employment): see [personal-details 2.2](./personal-details/personal-details.md).
+
+Preferences tab: Sales & Marketing is view only, and Expected Salary is hidden from KYC Validator and Support. See [job-preferences 2](./job-preferences/job-preferences.md).
 
 Locked for Data Entry Operator and Sales & Marketing: OTP-verified phone, email, driving licence expiry date, police verification expiry date, any uploaded document.
 
@@ -69,10 +76,18 @@ Locked for Data Entry Operator and Sales & Marketing: OTP-verified phone, email,
 
 | Event | Who is notified | Channel |
 |---|---|---|
-| Any KYC status change (pending, approved, unapproved, suspended) with reason | KYC Validator, Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS |
-| Driver submits documents for KYC | KYC Validator, Driver | Email + SMS |
-| Document uploaded or removed while KYC is under review (changes requested) | KYC Validator, Driver | Email + SMS |
+| KYC status change not listed below (pending, approved) with reason | KYC Validator, Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS |
+| Initial submission for KYC | Driver, KYC Validator | Email + SMS |
+| KYC `changes_requested` or `unapproved` (including the automatic 30-day change) | Admin, Super Admin, KYC Validator | Email + SMS |
+| Resubmission for KYC | Admin, Super Admin, enrolling DEO, KYC Validator | Email + SMS |
+| New document uploaded | The assigned KYC Validator | Email + SMS |
 | KYC approved, driver ready to activate | KYC Validator, Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS |
+| Account activated, deactivated or reactivated | Driver, Admin, Super Admin | Channel: driver-activation open question 5 |
+| Account suspended (manual or automatic) | Driver, Admin, Super Admin, KYC Validator, enrolling Data Entry Operator, enrolling Sales & Marketing, Support | Channel: driver-activation open question 5 |
+| Preferences changed | Admin, Super Admin, Support | Trigger and channel: job-preferences open question 1 |
+| Registration fee link issued or resent | Driver | Notification (channel: consent-and-fee open question 3) |
+| Registration fee payment succeeded or failed | Driver, Admin, Super Admin | Channel: consent-and-fee open question 3 |
+| Credentials released after a confirmed payment | Driver | Email + SMS |
 | Missing document reminder (lists missing documents and deadline) | KYC Validator, Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS |
 | Document expires in 2 months (notice only, no status change) | KYC Validator, Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS |
 
@@ -86,10 +101,10 @@ Locked for Data Entry Operator and Sales & Marketing: OTP-verified phone, email,
 |---|---|---|---|---|---|---|
 | 1 | Personal Details tab (personal info, addresses, health, languages, education, employment; save per section) | `personal-details` | First | Driver dashboard (progress %) | Specified | [personal-details](./personal-details/personal-details.md) |
 | 2 | Documents tab (category → type → file, expiry capture, expired rejected) | `document-upload` | First | KYC review page | Specified | [document-upload](./document-upload/document-upload.md) |
-| 3 | Preferences tab (job duration, outstation, long term, customer language, job locations) | `job-preferences` | First | Driver portal | Not started | [job-preferences](./job-preferences/job-preferences.md) |
-| 4 | Consent and ₹500 application fee (cash, UPI, Razorpay) | `consent-and-fee` | First | None | Not started | [consent-and-fee](./consent-and-fee/consent-and-fee.md) |
-| 5 | Submit and KYC status tracking | `kyc-status-tracking` | First | Driver dashboard, KYC review page | Not started | [kyc-status-tracking](./kyc-status-tracking/kyc-status-tracking.md) |
-| 6 | Activate, deactivate, suspend (Admin, Super Admin) | `driver-activation` | First | Shared: admin driver pages | Not started | [driver-activation](./driver-activation/driver-activation.md) |
+| 3 | Preferences tab (8 groups: driver type, job type, shift, job choice, work location, vehicle, experience, expected salary) | `job-preferences` | First | Driver portal | Specified | [job-preferences](./job-preferences/job-preferences.md) |
+| 4 | Consent and registration fee (separate step after KYC and credentials, payment link, ₹500 for now) | `consent-and-fee` | First | None | Specified | [consent-and-fee](./consent-and-fee/consent-and-fee.md) |
+| 5 | Submit and KYC status tracking | `kyc-status-tracking` | First | Driver dashboard, KYC review page | Specified | [kyc-status-tracking](./kyc-status-tracking/kyc-status-tracking.md) |
+| 6 | Driver activation (shared account management: activate, deactivate, suspend, reactivate by Admin and Super Admin, done on the driver profile view, not on this form) | `driver-activation` | First | Shared: admin driver pages | Specified | [driver-activation](./driver-activation/driver-activation.md) |
 | 7 | Missing document reminders | `missing-document-reminders` | First | Shared: background job | Not started | [missing-document-reminders](./missing-document-reminders/missing-document-reminders.md) |
 | 8 | Document expiry and re-KYC | `document-expiry` | First | Shared: background job, KYC review page | Not started | [document-expiry](./document-expiry/document-expiry.md) |
 | 9 | Application timeout (30 days) and refund | `application-refund` | First | Shared: background job, payments | Not started | [application-refund](./application-refund/application-refund.md) |
@@ -116,6 +131,7 @@ Locked for Data Entry Operator and Sales & Marketing: OTP-verified phone, email,
 | Not logged in | Redirect to `/sign-in?redirect=<original url>` |
 | Wrong role | 403 page: "You don't have access to this page." |
 | Not found | 404 page: "Driver not found." |
+| Registration fee step | Separate route `/registration-fee/:token`, opened from a link, no login. See [consent-and-fee 4.1](./consent-and-fee/consent-and-fee.md) |
 | Back button / unsaved changes | Angular route guard plus browser `beforeunload` warning: "You have unsaved changes in <section>. Leave anyway?" |
 | Deep links (mobile) | Separate Flutter app on the same API. App Links / Universal Links: open question 1 |
 | SEO | `noindex`. Page sits behind login |
@@ -134,14 +150,20 @@ Follows the existing `mera-driver-api` convention: routes at root, no `/api/v1` 
 | Remove document (soft delete) | DELETE | `/drivers/:driverId/documents/:documentId` | New | Draft: Driver, DEO, Sales & Mktg, Admin, Super Admin. Changes requested or active: Driver only |
 | Open a document file (5-minute signed URL, audit logged) | GET | `/drivers/:driverId/documents/:documentId/file` | New (added by document-upload) | Per 2.2 |
 | Save preferences | PUT | `/drivers/:driverId/preferences` | New | Same as create |
-| Record consent | POST | `/drivers/:driverId/consent` | New | Same as create |
-| Start payment (Razorpay) or record cash / UPI at centre | POST | `/drivers/:driverId/payments` | New (reconcile with `PaymentIntent`) | Online: Driver. Centre: DEO, Sales & Mktg, Admin, Super Admin |
+| Record consent | POST | `/drivers/:driverId/consent` | New | Driver through the fee link (token) |
+| Start the registration fee payment (purpose `DRIVER_REGISTRATION_FEE`) | POST | `/drivers/:driverId/payments` | New (reconcile with `PaymentIntent`) | Driver through the fee link (token) |
 | Razorpay webhook | POST | `/payments/webhook` | New | Razorpay (signature verified) |
-| Submit for KYC | POST | `/drivers/:driverId/submit` | New | Same as create |
+| Submit or resubmit for KYC | POST | `/drivers/:driverId/submit` | New | Driver, DEO, Admin, Super Admin (not Sales & Mktg or Support) |
+| Status history (role-filtered) | GET | `/drivers/:driverId/status-history` | New (added by kyc-status-tracking, check existing APIs first) | Per 2.2, internal review notes hidden from the Driver |
+| Assign a KYC Validator | POST | `/drivers/:driverId/kyc-assignment` | New (added by kyc-status-tracking, check existing APIs first) | Admin, Super Admin |
+| Change the account status (activate, deactivate, suspend, reactivate) | PATCH | `/drivers/:driverId/account-status` | New (added by driver-activation, check existing APIs first) | Admin, Super Admin (`driver.account_status.manage`). Used from the driver profile view |
 | Dropdown lists (document types, languages, locations, job durations) | GET | `/lookups/:type` | New (check `MasterListItem`) | Logged in |
 | Send phone OTP | POST | `/drivers/:driverId/phone/otp` | New (added by personal-details) | Same as create |
 | Verify phone OTP | POST | `/drivers/:driverId/phone/verify` | New (added by personal-details) | Same as create |
 | Upload driver photo | POST | `/drivers/:driverId/photo` | New (added by personal-details) | Same as create |
+| Open the registration fee page | GET | `/registration-fee/:token` | New (added by consent-and-fee) | Driver through the link, no login |
+| Admin confirms a payment (reason required) | POST | `/drivers/:driverId/payments/:paymentId/confirm` | New (added by consent-and-fee) | Admin, Super Admin |
+| Resend or regenerate a payment link | POST | `/drivers/:driverId/payment-links` | New (added by consent-and-fee) | Admin, Super Admin, Support |
 
 API notes: uploads max 5 MB, types GIF, PNG, PDF, JPG, stored in a private R2 bucket and opened only through short-lived signed URLs. All input validated with Zod in the API. Payment status changes only on a verified webhook or a recorded centre payment, never on a client callback.
 
@@ -177,13 +199,17 @@ API notes: uploads max 5 MB, types GIF, PNG, PDF, JPG, stored in a private R2 bu
 | Documents | Issue date | Driving licence, police verification, health certificate | Date | Not in the future |
 | Documents | Expiry date | Driving licence, police verification | Date | Must be in the future |
 | Documents | Mandatory set | Driving licence, 1 address proof, police verification, 1 education document, health certificate | | Full per-type table in [document-upload 5.1](./document-upload/document-upload.md) |
-| Preferences | Job duration | Yes | Multi-select | 1 h, 2 h, 6 h, half day, day, night |
-| Preferences | Outstation | No | Multi-select | Up to 3 days, more than 3 days |
-| Preferences | Long term | No | Multi-select | Month, quarter, year |
-| Preferences | Customer language | Yes | Multi-select | From lookup |
-| Preferences | Job locations | Yes | Multi-select | From lookup |
-| Consent | Consent given, consent text version, date and time, captured by | Yes | Record | Before payment |
-| Payment | Amount (₹500), method (cash, UPI, Razorpay), reference (receipt no. or UPI / Razorpay ID), recorded by, date and time | Yes | Record | Recorded by DEO, Sales & Mktg, Admin or Super Admin at centre |
+| Preferences | Driver Type | Yes, at least 1 | Multi-select | Bike Rider, Car Driver, Construction Vehicle Driver, Ambulance Driver. From lookup |
+| Preferences | Job Type | No | Multi-select | Full Time, Contract Basis, Part Time |
+| Preferences | Preferred Shift | No | Multi-select | Day, Night, Hourly, Rotational/Any |
+| Preferences | Job Choice | No | Multi-select | Local Trips, Outstation Trips, Personal Driver, Corporate Duty |
+| Preferences | Work Location | No | Multi-select | Same State, Other States |
+| Preferences | Destination states | When Other States is chosen | Multi-select | From the state lookup, not the current address state |
+| Preferences | Vehicle Choice | No | Multi-select | Two Wheeler, Hatchback, Sedan, SUV/MUV, Commercial/Heavy Vehicle, Auto Rickshaw |
+| Preferences | Driving Experience | No | Single select | 1, 2, 3, 4, 5+ Years |
+| Preferences | Expected Salary | No | Single select | ₹10,000–15,000, ₹15,000–20,000, ₹20,000–25,000, ₹25,000+. Confidential |
+| Consent | Consent given, consent text version, date and time | Yes | Record | Accepted by the driver on the fee page before payment |
+| Payment | Amount (₹500 now, from config), purpose, status, method, reference, date and time | Yes | Record | Paid by the driver through the fee link. Admin or Super Admin can confirm manually with a reason |
 
 ### 6.2 Tables and migrations
 
@@ -192,11 +218,12 @@ API notes: uploads max 5 MB, types GIF, PNG, PDF, JPG, stored in a private R2 bu
 | `Driver` | Existing: reconcile | Core driver record, KYC status, account status, enrolled by |
 | `DriverDocument` | Existing: reconcile | Uploaded documents, category, type, expiry, R2 key |
 | `DriverKycCheck`, `DriverKycDecision` | Existing: reconcile | KYC review results (used by the KYC review page) |
-| `PaymentIntent` | Existing: reconcile | Razorpay and centre payments |
+| `PaymentIntent` | Existing: reconcile | Registration fee payments (add `purpose` and manual confirmation columns) |
+| `payment_links` | New (proposed, by consent-and-fee) | Payment link token hash, expiry, resend count |
 | `AuditLog` | Existing | Every edit, view of documents, payment and consent |
 | `MasterListItem` | Existing: check | Lookups (document types, languages, locations, durations) |
 | `driver_addresses`, `driver_health`, `driver_languages`, `driver_education`, `driver_employment` | New (proposed) | Personal Details sections |
-| `driver_preferences` | New (proposed) | Preferences tab |
+| `driver_preferences`, `driver_preference_values` | New (proposed) | Preferences tab: one row per driver, one row per selected option (lookup key) |
 | `driver_consents` | New (proposed) | Consent with text version and who captured it |
 | `driver_status_history` | New (proposed) | Every KYC and account status change |
 | `notifications` | New (proposed) | Email and SMS log |
@@ -211,7 +238,7 @@ API notes: uploads max 5 MB, types GIF, PNG, PDF, JPG, stored in a private R2 bu
 | Duplicate block on phone, email, driving licence number | API |
 | Duplicate warning (not block) on Aadhaar last 4 + name + date of birth | API |
 | Consent recorded before payment | API |
-| Payment recorded before submit | API |
+| Payment taken after KYC and credential creation, not before submit | API |
 | Role and field access per 2.1 and 2.2 | API |
 
 ### 6.4 Sensitive data
@@ -222,6 +249,7 @@ API notes: uploads max 5 MB, types GIF, PNG, PDF, JPG, stored in a private R2 bu
 | PAN, driving licence numbers | Masked per 2.2. Driving licence number unique |
 | Health details and documents | Per 2.2 (Admin sees health documents; Support does not). Private R2 bucket. Every view audit logged |
 | Address, date of birth | Masked per 2.2 |
+| Expected Salary | Confidential. Hidden from KYC Validator and Support by the API (job-preferences 5.4) |
 | All documents | Private R2 bucket, short-lived signed URLs, every view audit logged |
 | Payments | Who recorded, date and time, method, reference, consent details |
 
@@ -243,7 +271,7 @@ API notes: uploads max 5 MB, types GIF, PNG, PDF, JPG, stored in a private R2 bu
 | Draft | Edit everything | Edit everything allowed to them | Edit everything |
 | Submitted / under review | Locked | Locked | Locked (read only) |
 | Changes requested by the validator | Only flagged sections or documents | Same (documents: ❌, driver only) | Same (documents: ❌, driver only) |
-| Approved: preferences, languages, job locations | Edit directly | Edit directly | Edit directly |
+| Approved: preferences, languages, job locations | Edit directly | Edit directly (Sales & Marketing: Preferences tab view only) | Edit directly |
 | Any stage: OTP-verified phone, email, driving licence and police verification expiry dates, uploaded documents | Per rows above | ❌ locked | Per rows above |
 | Approved: phone, email | Edit, then OTP re-verify | ❌ | Edit, then OTP re-verify |
 | Approved: name, date of birth, address, ID numbers, documents | Change request, goes back to KYC Validator | Same | Same, no bypass |
@@ -253,10 +281,10 @@ Every edit is logged (who, when, old value, new value). A KYC change request doe
 ### 6.7 Status rules
 
 - New application: KYC `pending` until submitted, then `under_review`.
-- No valid documents within **30 days** of application: KYC `unapproved` and the driver is eligible for a refund.
+- No valid documents within **30 days** of the initial submission (a resubmission does not reset it): KYC `unapproved` and the driver is eligible for a refund.
 - **2 months before** a driving licence or police verification expires: notification only (see 2.3).
 - **On the expiry date**: KYC goes back to `pending`.
-- **15 days after expiry** without an approved replacement: account `suspended` automatically.
+- **15 days after expiry** without an approved replacement: account `suspended` automatically. An uploaded replacement does not count until approved. After approval KYC must be `approved` again and Admin or Super Admin must reactivate; approval alone never restores access (see driver-activation).
 - New document uploaded at any point: goes to the KYC Validator before the driver is active again.
 
 ## 7. Error handling
@@ -283,7 +311,7 @@ Every edit is logged (who, when, old value, new value). A KYC change request doe
 2. Three tabs: Personal Details, Documents, Preferences. Each section has its own Save.
 3. Progress % showing how complete the application is.
 4. Documents: category → type → details → 1 or 2 files. Number, issue date and expiry date for driving licence and police verification. Expired documents rejected.
-5. Consent before the ₹500 fee. Cash, UPI or Razorpay at the centre. UPI or Razorpay online.
+5. Consent before the registration fee. Both are done by the driver on a separate fee page after KYC and credential creation (consent-and-fee).
 6. Every edit, payment and consent recorded with who and when.
 7. Role visibility follows 2.2.
 8. Mobile first, responsive, WCAG 2.2 AA.
@@ -335,6 +363,10 @@ Every edit is logged (who, when, old value, new value). A KYC change request doe
 11. Does it follow the tab gating rule (next tab disabled until every mandatory field is saved)?
 12. Does it handle 409 conflicts using `updated_at`?
 13. Does it respect Aadhaar masking by role and stage, for both the number and the image?
+14. Does it open by a login or by a token link, and who can resend it?
+15. Which fields are confidential from some roles (like Expected Salary), and does the API hide them?
+16. Which status changes does it cause, who is notified for each, and is the change logged in `driver_status_history`?
+17. Does it change the account status, what blocks a non-active account from logging in or using the portal, and who is notified?
 
 ## 12. Risks and gaps
 
@@ -384,6 +416,15 @@ Suggestions only. Not requirements until the developer accepts them.
 | 10 | ~~KYC Validator not notified on submission~~ Answered 2026-12-04: KYC Validator is notified (2.3) | Developer | 2026-12-04 |
 | 11 | If an active driver removes a mandatory document, does KYC go back to `pending`? | Developer | 2026-12-04 |
 | 12 | Legal review of storing full Aadhaar numbers and full card images (UIDAI compliance) | Developer | 2026-12-04 |
+| 13 | The fee is now paid after KYC. What happens to the 30-day refund rule in 6.7 and to `application-refund`? | Developer | 2026-12-08 |
+| 14 | Question 6 (who verifies cash recorded by Sales & Marketing) may no longer apply, since staff cash recording is out of consent-and-fee. Close it? | Developer | 2026-12-08 |
+| 15 | Customer language and specific job locations were dropped from Preferences. Intended, or is customer language covered by the Personal Details languages? | Developer | 2026-12-08 |
+| 16 | Does Driving Experience on Preferences duplicate the experience in Personal Details? | Developer | 2026-12-08 |
+| 17 | Do staff dashboards show the assigned KYC Validator's name? (kyc-status-tracking matrix hides it from DEO, Support and Sales & Marketing) | Developer | 2026-12-08 |
+| 18 | Credentials are created after KYC, but drivers already sign in by OTP. How does a driver sign in to see the status before the credentials exist? | Developer | 2026-12-08 |
+| 19 | Is "DEO" in the resubmission notice the enrolling DEO only? | Developer | 2026-12-08 |
+| 20 | Credentials are shared at payment, but the driver can't log in until activation. What does the driver see in the meantime? | Developer | 2026-12-08 |
+| 21 | How is a compliance or policy hold stored so it can block activation? No data model exists yet | Developer | 2026-12-08 |
 
 ## 15. Changelog
 
@@ -392,6 +433,10 @@ Suggestions only. Not requirements until the developer accepts them.
 | 1.0.0 | 2026-12-03 | First spec from /page guided questions. |
 | 1.1.0 | 2026-12-04 | Feature personal-details specified. Added 3 APIs, tab gating, locked fields, Support edit moved to profile view, 2 linking questions, 4 open questions. Developer edits to 2.2 and 2.3 kept. |
 | 1.2.0 | 2026-12-04 | Feature document-upload specified. Staff view files, full Aadhaar stored encrypted with stage masking, review-time notifications to Driver and KYC Validator only, staff document actions in draft only, file view API, per-type document details, open question 2 and 10 closed, 2 new open questions. |
+| 1.3.0 | 2026-12-08 | Feature consent-and-fee specified. Fee moved after KYC and credential creation, paid by the driver through a token link; staff cash and UPI recording removed; Admin and Super Admin confirm payments, Support resends links; 3 new APIs, new route, payment events notify Driver, Admin and Super Admin; linking question 14; open questions 13 and 14. |
+| 1.4.0 | 2026-12-08 | Feature job-preferences specified. 5 preference rows replaced by 8 groups with a state list; Sales & Marketing view only on the tab; Expected Salary hidden from KYC Validator and Support; preference change notification to Admin, Super Admin and Support; linking question 15; open questions 15 and 16. |
+| 1.5.0 | 2026-12-08 | Feature kyc-status-tracking specified. Added `changes_requested` KYC status; Sales & Marketing and Support cannot submit; event-specific notifications replace the 7-role rule for submit, changes requested, unapproved, resubmit and new documents; 2 new APIs; 30-day timer starts at the initial submission; linking question 16; open questions 17 to 19. |
+| 1.6.0 | 2026-12-08 | Feature driver-activation specified. Added `pending_activation` as a fourth account status; account status notifications; new `PATCH .../account-status` API and `driver.account_status.manage` permission; replacement-document rule in 6.7; feature index reworded as shared account management; linking question 17; open questions 20 and 21. |
 
 ## Appendix: original description
 
