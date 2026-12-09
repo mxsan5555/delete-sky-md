@@ -3,7 +3,7 @@ page: Add a Driver
 slug: add-a-driver
 app: mera-driver (Angular 21) + mera-driver-api (Express, Prisma, PostgreSQL)
 status: Draft
-version: 1.7.0
+version: 1.10.0
 created: 2026-12-03
 updated: 2026-12-08
 roles_source: docs/roles.md (v2.1.0)
@@ -61,6 +61,9 @@ Submit and resubmit for KYC: Driver, Data Entry Operator, Admin and Super Admin.
 | Aadhaar number and image | By stage, see [document-upload 2.2](./document-upload/document-upload.md) | ❌ | Last 4, no image | Last 4, no image | By stage | By stage | By stage | ❌ |
 | Expected Salary (Preferences tab) | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ |
 | KYC reviewer notes | Rejection reason | ❌ | Rejection reason | Rejection reason | ✅ | ✅ | ✅ | Rejection reason |
+| Notification delivery log and templates | ❌ | ❌ | ❌ | ❌ | ❌ | Log, retry, templates | Log, retry, templates | Log read only |
+| Refund request (amount, reason, status, decision, Razorpay reference) | Own | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | Status only, no Razorpay reference |
+| Document expiry and grace countdowns | Own | ❌ | Associated DEO, per profile permissions | ❌ | ✅ | ✅ | ✅ | Per profile permissions |
 | Missing document reminders (outstanding list, deadlines, delivery status, history) | Own list, driver-appropriate reasons | ❌ | Enrolling only, per profile permissions | Enrolling only, names only | Per profile permissions | Full history | Full history | Names and deadlines only |
 
 Contributor: no access. Masking happens in the API, never in the browser.
@@ -90,9 +93,13 @@ Locked for Data Entry Operator and Sales & Marketing: OTP-verified phone, email,
 | Registration fee payment succeeded or failed | Driver, Admin, Super Admin | Channel: consent-and-fee open question 3 |
 | Credentials released after a confirmed payment | Driver | Email + SMS |
 | Missing document reminder (initial, every 7 days, final 3 days before a deadline; lists each outstanding mandatory document with its own deadline, drafts included with no deadline) | KYC Validator, Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS, tracked separately. See [missing-document-reminders](./missing-document-reminders/missing-document-reminders.md) |
-| Document expires in 2 months (notice only, no status change) | KYC Validator, Driver, enrolling Data Entry Operator, enrolling Sales & Marketing, Admin, Super Admin, Support | Email + SMS |
+| Refund requested, approved, rejected, initiated, processed or failed | Driver, Admin, Super Admin, Support (read only) | Channel: application-refund open question 4. See [application-refund](./application-refund/application-refund.md) |
+| Document expires in 2 calendar months (notice only, counted from the approved expiry date) | Driver, KYC Validator, enrolling Data Entry Operator, Admin, Super Admin, Support (not Sales & Marketing) | Email + SMS. See [document-expiry](./document-expiry/document-expiry.md) |
+| Document expiry date reached, grace reminders on day 7 and 12 (mandatory only), automatic suspension for an expired document, replacement approved | Same six roles, not Sales & Marketing | Email + SMS, each tracked separately (in-app deferred, see kyc-notifications) |
 
 "Enrolling" means only the staff member who created this driver, not every user with that role.
+
+Every notification above is sent through the shared service in [kyc-notifications](./kyc-notifications/kyc-notifications.md): Email and SMS in the first release, English and Hindi templates, DLT-approved SMS, retries and a delivery log. Each feature keeps ownership of its own events and recipients. A delivery that fails after its retries is visible to Admin and Super Admin in the Delivery Log.
 
 ## 3. Features
 
@@ -107,9 +114,9 @@ Locked for Data Entry Operator and Sales & Marketing: OTP-verified phone, email,
 | 5 | Submit and KYC status tracking | `kyc-status-tracking` | First | Driver dashboard, KYC review page | Specified | [kyc-status-tracking](./kyc-status-tracking/kyc-status-tracking.md) |
 | 6 | Driver activation (shared account management: activate, deactivate, suspend, reactivate by Admin and Super Admin, done on the driver profile view, not on this form) | `driver-activation` | First | Shared: admin driver pages | Specified | [driver-activation](./driver-activation/driver-activation.md) |
 | 7 | Missing document reminders | `missing-document-reminders` | First | Shared: background job | Specified | [missing-document-reminders](./missing-document-reminders/missing-document-reminders.md) |
-| 8 | Document expiry and re-KYC | `document-expiry` | First | Shared: background job, KYC review page | Not started | [document-expiry](./document-expiry/document-expiry.md) |
-| 9 | Application timeout (30 days) and refund | `application-refund` | First | Shared: background job, payments | Not started | [application-refund](./application-refund/application-refund.md) |
-| 10 | KYC notifications (email + SMS) | `kyc-notifications` | First | Shared: all KYC events | Not started | [kyc-notifications](./kyc-notifications/kyc-notifications.md) |
+| 8 | Document expiry and re-KYC | `document-expiry` | First | Shared: background job, KYC review page | Specified | [document-expiry](./document-expiry/document-expiry.md) |
+| 9 | Application refund (duplicate or failed payments, authorized cancellation; the 30-day timeout belongs to `kyc-status-tracking`) | `application-refund` | First | Shared: background job, payments | Specified | [application-refund](./application-refund/application-refund.md) |
+| 10 | KYC notifications (shared Email and SMS service, delivery log, English and Hindi templates, DLT) | `kyc-notifications` | First | Shared: all features, 2 admin screens | Specified | [kyc-notifications](./kyc-notifications/kyc-notifications.md) |
 
 ### 3.2 Related pages (out of this page)
 
@@ -119,6 +126,8 @@ Locked for Data Entry Operator and Sales & Marketing: OTP-verified phone, email,
 | Driver dashboard (create or view application, progress %) | `driver-dashboard` | Landing page after sign-in |
 | KYC review | `kyc-review` | KYC Validator's work queue |
 | Driver profile view (role-based) | `driver-profile-view` | Read view used by 8 roles |
+| Notification Delivery Log | `notification-log` | Admin, Super Admin, Support (read only). Route `/notifications/log`. See [kyc-notifications](./kyc-notifications/kyc-notifications.md) |
+| Notification Template Manager | `notification-templates` | Admin, Super Admin. Route `/notifications/templates` |
 | Driver portal | `driver-portal` | Only available after activation |
 
 ## 4. Routing
@@ -169,6 +178,19 @@ Follows the existing `mera-driver-api` convention: routes at root, no `/api/v1` 
 | Reminder history and delivery status | GET | `/drivers/:driverId/document-reminders` | New (added by missing-document-reminders) | Per 2.2 |
 | Retry a failed reminder delivery | POST | `/drivers/:driverId/document-reminders/:reminderId/deliveries/:deliveryId/retry` | New (added by missing-document-reminders) | Admin, Super Admin |
 | Daily reminder job | POST | `/jobs/missing-document-reminders` | New (added by missing-document-reminders, check existing job convention) | `CRON_SECRET` only |
+| Monitored documents, expiry state, grace countdowns | GET | `/drivers/:driverId/document-expiry` | New (added by document-expiry) | Driver (own), staff per 2.2 |
+| Expiry events and notification delivery history | GET | `/drivers/:driverId/document-expiry/events` | New (added by document-expiry) | Admin, Super Admin |
+| Retry one failed expiry notification channel | POST | `/drivers/:driverId/document-expiry/notifications/:notificationId/retry` | New (added by document-expiry) | Admin, Super Admin |
+| Daily document expiry job | POST | `/jobs/document-expiry` | New (added by document-expiry, check existing job convention) | `CRON_SECRET` only |
+| Raise a refund request | POST | `/drivers/:driverId/refund-requests` | New (added by application-refund) | Driver (own), Admin, Super Admin |
+| List refund requests (role filtered) | GET | `/drivers/:driverId/refund-requests` | New (added by application-refund) | Per 2.2 |
+| Approve or reject a refund (reason required) | POST | `/drivers/:driverId/refund-requests/:refundId/decision` | New (added by application-refund) | Admin, Super Admin |
+| Daily refund job (initiate approved refunds, flag late, reconcile) | POST | `/jobs/application-refund` | New (added by application-refund, check existing job convention) | `CRON_SECRET` only |
+| Notification delivery log and detail | GET | `/notifications`, `/notifications/:notificationId` | New (added by kyc-notifications) | Admin, Super Admin, Support |
+| Retry a failed notification | POST | `/notifications/:notificationId/retry` | New (added by kyc-notifications) | Admin, Super Admin |
+| Notification templates: list, create, update, preview | GET, POST, PUT, POST | `/notification-templates`, `/notification-templates/:templateId`, `.../preview` | New (added by kyc-notifications) | Admin, Super Admin |
+| Outbox and retry job | POST | `/jobs/notifications` | New (added by kyc-notifications, check existing job convention) | `CRON_SECRET` only |
+| Provider delivery receipts | POST | `/notifications/provider-webhook/:provider` | New, proposed (kyc-notifications open question 3) | Provider (signature verified) |
 
 API notes: uploads max 5 MB, types GIF, PNG, PDF, JPG, stored in a private R2 bucket and opened only through short-lived signed URLs. All input validated with Zod in the API. Payment status changes only on a verified webhook or a recorded centre payment, never on a client callback.
 
@@ -221,7 +243,7 @@ API notes: uploads max 5 MB, types GIF, PNG, PDF, JPG, stored in a private R2 bu
 | Table | New / existing | Purpose |
 |---|---|---|
 | `Driver` | Existing: reconcile | Core driver record, KYC status, account status, enrolled by |
-| `DriverDocument` | Existing: reconcile | Uploaded documents, category, type, expiry, R2 key |
+| `DriverDocument` | Existing: reconcile | Uploaded documents, category, type, uploaded and authoritative expiry date (document-expiry), R2 key |
 | `DriverKycCheck`, `DriverKycDecision` | Existing: reconcile | KYC review results (used by the KYC review page) |
 | `PaymentIntent` | Existing: reconcile | Registration fee payments (add `purpose` and manual confirmation columns) |
 | `payment_links` | New (proposed, by consent-and-fee) | Payment link token hash, expiry, resend count |
@@ -231,7 +253,10 @@ API notes: uploads max 5 MB, types GIF, PNG, PDF, JPG, stored in a private R2 bu
 | `driver_preferences`, `driver_preference_values` | New (proposed) | Preferences tab: one row per driver, one row per selected option (lookup key) |
 | `driver_consents` | New (proposed) | Consent with text version and who captured it |
 | `driver_status_history` | New (proposed) | Every KYC and account status change |
-| `notifications` | New (proposed) | Email and SMS log |
+| `notifications` | New (proposed, defined by kyc-notifications) | Outbox and delivery log: one row per recipient per channel, status, attempts, provider response |
+| `notification_templates` | New (proposed, by kyc-notifications) | English and Hindi templates with variables and DLT details |
+| `payment_refunds` | New (proposed, by application-refund) | One row per refund request: payment, reason, status, decision, Razorpay refund ID, dates |
+| `document_expiry_countdowns` | New (proposed, by document-expiry) | One row per affected mandatory requirement: state, deadline, preserved remaining time on pause |
 | `document_reminders` | New (proposed, by missing-document-reminders) | One row per driver per reminder cycle: requirements, deadlines, state, stop reason. Delivery rows reuse `notifications` if it fits |
 
 ### 6.3 Validation
@@ -287,10 +312,10 @@ Every edit is logged (who, when, old value, new value). A KYC change request doe
 ### 6.7 Status rules
 
 - New application: KYC `pending` until submitted, then `under_review`.
-- No valid documents within **30 days** of the initial submission (a resubmission does not reset it): KYC `unapproved` and the driver is eligible for a refund.
-- **2 months before** a driving licence or police verification expires: notification only (see 2.3).
-- **On the expiry date**: KYC goes back to `pending`.
-- **15 days after expiry** without an approved replacement: account `suspended` automatically. An uploaded replacement does not count until approved. After approval KYC must be `approved` again and Admin or Super Admin must reactivate; approval alone never restores access (see driver-activation).
+- No valid documents within **30 days** of the initial submission (a resubmission does not reset it): KYC `unapproved`. This never triggers a refund: the fee is paid only after KYC approval, and refunds follow [application-refund](./application-refund/application-refund.md).
+- **2 calendar months before** an approved document's expiry date: notification only (see 2.3). Expiry monitoring starts only after KYC approves the document; the date entered at upload stays unverified until then.
+- **On the expiry date**: if no other approved, valid document satisfies the mandatory requirement, KYC goes back to `pending` that day. An optional document expiring changes nothing.
+- **15 days after expiry** without an approved replacement: account `suspended` automatically, at the first breached deadline. Each affected requirement has its own 15-day countdown. A replacement uploaded before the deadline pauses that countdown (exact remaining time kept) until it is approved or rejected; rejection resumes it. A replacement uploaded after the deadline does not undo the breach. Never reset or extended. After approval KYC must be `approved` again and Admin or Super Admin must reactivate; approval alone never restores access (see driver-activation).
 - New document uploaded at any point: goes to the KYC Validator before the driver is active again.
 
 ## 7. Error handling
@@ -374,6 +399,9 @@ Every edit is logged (who, when, old value, new value). A KYC change request doe
 16. Which status changes does it cause, who is notified for each, and is the change logged in `driver_status_history`?
 17. Does it change the account status, what blocks a non-active account from logging in or using the portal, and who is notified?
 18. Does it send or schedule notifications, and for each: who receives it, which channel, what stops it, how are duplicates prevented, and what happens when a contact detail is missing?
+19. Does it start, pause, resume or stop any timer or countdown, how is the remaining time stored, and which rule wins when two timers could apply?
+20. Does it move money or reverse a payment, and for each case: who can ask for it, who approves, how is it confirmed, and how is a duplicate prevented?
+21. Does it add or change a notification template, in which languages, and does an SMS need a new DLT-approved template?
 
 ## 12. Risks and gaps
 
@@ -384,8 +412,8 @@ Every edit is logged (who, when, old value, new value). A KYC change request doe
 | 3 | Cash recorded in the field by Sales & Marketing has no verification step | Fraud, payment mismatch | Open question 6 |
 | 4 | ~~Mandatory documents per category not defined~~ Resolved in document-upload | | |
 | 9 | Full Aadhaar numbers and card images stored | UIDAI compliance exposure | Encrypted separate store, strict masking, legal review (open question 12) |
-| 5 | Refund flow not defined (who approves, how cash is returned) | 30-day rule incomplete | Open question 4 |
-| 6 | SMS in India needs DLT template registration | Notifications blocked at launch | Start DLT registration early |
+| 5 | ~~Refund flow not defined~~ Resolved in application-refund | | |
+| 6 | SMS in India needs DLT template registration | Notifications blocked at launch | Start DLT registration early. A deployment requirement (kyc-notifications) |
 | 7 | Scheduled jobs (30 days, 2 months, expiry, 15 days) not yet in place | Status rules never fire | Daily job protected by `CRON_SECRET` |
 | 8 | Duplicate check on Aadhaar last 4 digits is weak | Same driver enrolled twice | Warning only, plus hard block on phone, email, driving licence |
 
@@ -414,7 +442,7 @@ Suggestions only. Not requirements until the developer accepts them.
 | 1 | Should `/application` links open the Flutter app when installed (App Links / Universal Links)? | Developer | 2026-12-03 |
 | 2 | ~~Which documents are mandatory in each category?~~ Answered 2026-12-04: see document-upload 5.1 | Developer | 2026-12-03 |
 | 3 | How is progress % calculated (sections saved, mandatory fields or documents)? | Developer | 2026-12-03 |
-| 4 | Refund flow: who approves, and how is a cash payment refunded? | Developer | 2026-12-03 |
+| 4 | ~~Refund flow: who approves, and how is a cash payment refunded?~~ Answered 2026-12-09: Admin or Super Admin approve, Razorpay refunds to the original method, cash is not refunded (application-refund) | Developer | 2026-12-03 |
 | 5 | Consent text: who writes it, and is it versioned? | Developer | 2026-12-03 |
 | 6 | Who verifies a cash payment recorded by Sales & Marketing in the field? | Developer | 2026-12-03 |
 | 7 | Customers see the driver photo, but it is stored in a private bucket. How is the customer-facing photo served? | Developer | 2026-12-04 |
@@ -423,7 +451,7 @@ Suggestions only. Not requirements until the developer accepts them.
 | 10 | ~~KYC Validator not notified on submission~~ Answered 2026-12-04: KYC Validator is notified (2.3) | Developer | 2026-12-04 |
 | 11 | If an active driver removes a mandatory document, does KYC go back to `pending`? | Developer | 2026-12-04 |
 | 12 | Legal review of storing full Aadhaar numbers and full card images (UIDAI compliance) | Developer | 2026-12-04 |
-| 13 | The fee is now paid after KYC. What happens to the 30-day refund rule in 6.7 and to `application-refund`? | Developer | 2026-12-08 |
+| 13 | ~~The fee is now paid after KYC. What happens to the 30-day refund rule in 6.7 and to `application-refund`?~~ Answered 2026-12-09: the 30-day rule never triggers a refund; refunds cover payment problems and authorized cancellation (application-refund) | Developer | 2026-12-08 |
 | 14 | Question 6 (who verifies cash recorded by Sales & Marketing) may no longer apply, since staff cash recording is out of consent-and-fee. Close it? | Developer | 2026-12-08 |
 | 15 | Customer language and specific job locations were dropped from Preferences. Intended, or is customer language covered by the Personal Details languages? | Developer | 2026-12-08 |
 | 16 | Does Driving Experience on Preferences duplicate the experience in Personal Details? | Developer | 2026-12-08 |
@@ -434,6 +462,12 @@ Suggestions only. Not requirements until the developer accepts them.
 | 21 | How is a compliance or policy hold stored so it can block activation? No data model exists yet | Developer | 2026-12-08 |
 | 22 | Where is "approved and valid" stored per document, and which states count as an application "formally closed or abandoned"? Reminders depend on both | Developer | 2026-12-08 |
 | 23 | Should a draft application with no assigned KYC Validator send the validator reminder to every validator, or to none? | Developer | 2026-12-08 |
+| 24 | A suspended driver cannot sign in, but document-expiry needs replacement uploads to continue after suspension. How does a suspended driver upload a replacement? | Developer | 2026-12-09 |
+| 25 | Who sends the day 0, 7 and 12 expiry reminders: document-expiry (six roles, three channels) or missing-document-reminders (seven groups, Email and SMS)? | Developer | 2026-12-09 |
+| 26 | The Driver cannot sign in until activation, so where does the Driver raise and watch a refund (application-refund open question 1)? | Developer | 2026-12-09 |
+| 27 | What is an "authorized cancellation", and is there a cancel-application action on this page (application-refund open question 6)? | Developer | 2026-12-09 |
+| 28 | Where is a recipient's preferred notification language kept (English or Hindi)? The page has spoken languages only (kyc-notifications open question 2) | Developer | 2026-12-09 |
+| 29 | Do OTP messages (phone verification, sign-in) go through the shared notification service (kyc-notifications open question 4)? | Developer | 2026-12-09 |
 
 ## 15. Changelog
 
@@ -447,6 +481,9 @@ Suggestions only. Not requirements until the developer accepts them.
 | 1.5.0 | 2026-12-08 | Feature kyc-status-tracking specified. Added `changes_requested` KYC status; Sales & Marketing and Support cannot submit; event-specific notifications replace the 7-role rule for submit, changes requested, unapproved, resubmit and new documents; 2 new APIs; 30-day timer starts at the initial submission; linking question 16; open questions 17 to 19. |
 | 1.6.0 | 2026-12-08 | Feature driver-activation specified. Added `pending_activation` as a fourth account status; account status notifications; new `PATCH .../account-status` API and `driver.account_status.manage` permission; replacement-document rule in 6.7; feature index reworded as shared account management; linking question 17; open questions 20 and 21. |
 | 1.7.0 | 2026-12-08 | Feature missing-document-reminders specified. Reminder row in 2.3 reworded (drafts, final reminder, per-document deadlines); reminder row in 2.2; 4 new APIs; `document_reminders` table; linking question 18; open questions 22 and 23. |
+| 1.8.0 | 2026-12-09 | Feature document-expiry specified. Monitoring starts after KYC approval; 15-day countdown per requirement with pause and resume for a timely replacement (6.7); expiry notifications to six roles without Sales & Marketing, adding in-app; 4 new APIs; `document_expiry_countdowns` table; linking question 19; open questions 24 and 25. |
+| 1.9.0 | 2026-12-09 | Feature application-refund specified. Feature renamed (the 30-day timeout stays with kyc-status-tracking); 6.7 no longer promises a refund after timeout; refunds for duplicate or failed payments and authorized cancellation, Razorpay to the original method, Admin or Super Admin approve; 4 new APIs, `payment_refunds` table; open questions 4 and 13 and risk 5 closed; linking question 20; open questions 26 and 27. |
+| 1.10.0 | 2026-12-09 | Feature kyc-notifications specified. Shared Email and SMS service for all features; Notification Delivery Log and Template Manager added as related pages; in-app channel deferred (2.3 updated); `notifications` defined and `notification_templates` added; 5 new API rows; DLT a deployment requirement; linking question 21; open questions 28 and 29. All 10 features now specified. |
 
 ## Appendix: original description
 
