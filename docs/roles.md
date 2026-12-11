@@ -1,7 +1,7 @@
 ---
 title: Roles and permissions
 status: Confirmed (Vendor and Company permissions TBD)
-version: 3.1.0
+version: 3.2.0
 created: 2026-12-03
 updated: 2026-12-11
 ---
@@ -81,7 +81,7 @@ Customers always create their own account. No internal role creates a customer.
 | KYC Validator | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Admin | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
 | Super Admin | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
-| Support | Partial | ❌ | Partial | ❌ | ❌ | ❌ |
+| Support | Partial | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Contributor | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Vendor | TBD | TBD | TBD | TBD | TBD | TBD |
 | Company | TBD | TBD | TBD | TBD | TBD | TBD |
@@ -243,3 +243,4 @@ Customers always create their own account. No internal role creates a customer.
 | 2.1.0 | 2026-12-03 | KYC Validator changes KYC status only. Account status (active, deactivated, suspended) stays with Admin and Super Admin. |
 | 3.0.0 | 2026-12-04 | Added Vendor and Company (permissions TBD). Customers create their own account only; Sales & Marketing, Admin and Super Admin cannot create customers, and Sales & Marketing has no customer access. Staff and Contributor self-edit is partial: login email and phone change only through a request to Admin. Driver and Customer cannot see Support records. |
 | 3.1.0 | 2026-12-11 | Data Entry Operator and Sales & Marketing can forward a driver for KYC. Data Entry Operator can accept a driver's minor profile changes. Both terms added to the legend. |
+| 3.2.0 | 2026-12-11 | Support can view customers partially but cannot edit them. |
