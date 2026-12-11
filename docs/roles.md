@@ -1,9 +1,9 @@
 ---
 title: Roles and permissions
 status: Confirmed (Vendor and Company permissions TBD)
-version: 3.0.0
+version: 3.1.0
 created: 2026-12-03
-updated: 2026-12-04
+updated: 2026-12-11
 ---
 
 # Roles and permissions
@@ -46,7 +46,7 @@ Single source of truth for every role in the Mera Driver application.
 | TBD | Not decided yet |
 | ❌ | Not allowed |
 
-**Change status** means activate, deactivate or suspend the account. **KYC status only** means the role can change KYC status (pending, under review, approved, unapproved) but never the account status.
+**Change status** means activate, deactivate or suspend the account. **KYC status only** means the role can change KYC status (for example under review, changes requested, approved, unapproved) but never the account status. **Forward for KYC** means the role can send a driver's application to KYC review and choose the KYC Validator, but never set a KYC decision or the account status. **Accept minor changes** means the role can accept or reject a driver's non-KYC profile changes, but never its own changes.
 
 ## 3. Role impact tables
 
@@ -60,8 +60,8 @@ Customers always create their own account. No internal role creates a customer.
 |---|---|---|---|---|---|---|
 | Driver | Own | Own | Own | ❌ | Own | ❌ |
 | Customer | Partial | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Data Entry Operator | Partial | ✅ | Partial | ❌ | ❌ | ❌ |
-| Sales & Marketing | Partial | ✅ | Partial | ❌ | Mine | ❌ |
+| Data Entry Operator | Partial | ✅ | Partial | ❌ | ❌ | Forward for KYC, accept minor changes |
+| Sales & Marketing | Partial | ✅ | Partial | ❌ | Mine | Forward for KYC |
 | KYC Validator | ✅ | ❌ | ❌ | ❌ | ❌ | KYC status only |
 | Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Super Admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -242,3 +242,4 @@ Customers always create their own account. No internal role creates a customer.
 | 2.0.0 | 2026-12-03 | Simplified to roles, purpose and CRUD only. Removed all page and feature details. |
 | 2.1.0 | 2026-12-03 | KYC Validator changes KYC status only. Account status (active, deactivated, suspended) stays with Admin and Super Admin. |
 | 3.0.0 | 2026-12-04 | Added Vendor and Company (permissions TBD). Customers create their own account only; Sales & Marketing, Admin and Super Admin cannot create customers, and Sales & Marketing has no customer access. Staff and Contributor self-edit is partial: login email and phone change only through a request to Admin. Driver and Customer cannot see Support records. |
+| 3.1.0 | 2026-12-11 | Data Entry Operator and Sales & Marketing can forward a driver for KYC. Data Entry Operator can accept a driver's minor profile changes. Both terms added to the legend. |

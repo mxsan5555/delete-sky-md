@@ -11,7 +11,7 @@ Freshly initialized Node.js package (`npm init` defaults). No source files, depe
 
 ## Roles (source of truth)
 
-- `docs/roles.md` defines all 9 roles and their permissions. Read it before writing any page spec, feature spec, API schema, Prisma schema or permission seed.
+- `docs/roles.md` defines all 11 roles and their permissions. Read it before writing any page spec, feature spec, API schema, Prisma schema or permission seed.
 - Role keys in that file are the exact `Role` table keys used by the API and database. Never redefine roles elsewhere; link to it.
 
 ## Commands

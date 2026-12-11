@@ -1,8 +1,8 @@
 ---
 title: Changes to the Documents tab spec
 target: document-upload.md (v1.0.0)
-target_version_after: 1.1.0
-status: Proposed
+target_version_after: 1.1.0 (applied in 2.0.0)
+status: Applied 2026-12-11 in document-upload v2.0.0. Sales & Marketing removal and the health and education errors superseded by the page v2.0.0 rework
 created: 2026-12-04
 roles_source: docs/roles.md (v3.0.0)
 ---
