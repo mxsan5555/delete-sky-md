@@ -4,182 +4,91 @@ slug: {{feature_slug}}
 page: {{page_name}} (../{{page_slug}}.md, v{{page_version}})
 status: {{status}}
 version: {{version}}
-created: {{created_date}}
 updated: {{updated_date}}
 roles_source: docs/roles.md (v{{roles_version}})
 ---
 
 # {{feature_name}}
 
-Part of [{{page_name}}](../{{page_slug}}.md). {{one_paragraph_purpose}}
+{{one_or_two_sentence_purpose}}
 
-## 1. Overview
-
-| Item | Value |
+| Where | {{place_on_page}} |
 |---|---|
-| Purpose | {{purpose}} |
 | Users | {{users}} |
-| Place on the page | {{place_on_page}} |
-| First release | {{first_release}} |
+| Release | {{release}} |
 
-## 2. Roles
+## 1. Roles
 
-Same as page unless listed here.
-
-### 2.1 Role table
-
-| Role | View | Create | Edit | Delete | Notes |
-|---|---|---|---|---|---|
-| {{role}} | {{view}} | {{create}} | {{edit}} | {{delete}} | {{notes}} |
-
-### 2.2 Field visibility (only what differs from or extends the page)
-
-| Field or section | {{role_columns}} |
-|---|---|
-| {{field}} | {{visibility_per_role}} |
-
-### 2.3 Roles affected without using the feature
-
-| Event | Who | Channel |
+| Role | Can do | Notes |
 |---|---|---|
-| {{event}} | {{who}} | {{channel}} |
+| {{role}} | {{actions}} | {{notes}} |
 
-## 3. Feature breakdown
+Visibility: {{only_what_differs_from_page_2.2}}
 
-| # | Step | Detail | Release |
-|---|---|---|---|
-| {{n}} | {{step}} | {{detail}} | {{release}} |
+Notifications:
 
-Dependencies: {{dependencies}}
-
-## 4. API and routing
-
-### 4.1 Routing
-
-| Item | Value |
-|---|---|
-| Route | {{route}} |
-| Added params, anchors or child routes | {{route_additions}} |
-| Back button / unsaved changes | {{back_behaviour}} |
-
-### 4.2 API
-
-| Purpose | Method | Path | In page contract | New / existing |
-|---|---|---|---|---|
-| {{purpose}} | {{method}} | `{{path}}` | {{in_page_contract}} | {{new_or_existing}} |
-
-### 4.3 API behaviour
-
-| Concern | Handling |
-|---|---|
-| {{concern}} | {{handling}} |
-
-## 5. Data
-
-### 5.1 Fields
-
-| Section | Field | Mandatory | Type | Validation |
-|---|---|---|---|---|
-| {{section}} | {{field}} | {{mandatory}} | {{type}} | {{validation}} |
-
-### 5.2 Tables and migrations
-
-| Table | New / existing | Purpose |
+| Event | To | Channel |
 |---|---|---|
-| {{table}} | {{new_or_existing}} | {{purpose}} |
+| {{event}} | {{recipients}} | {{channel}} |
 
-### 5.3 Validation
+## 2. Flow
 
-| Rule | Where (app / API / both) |
-|---|---|
-| {{rule}} | {{where}} |
+1. {{step}}
 
-### 5.4 Sensitive data
+## 3. API
 
-| Data | Handling |
-|---|---|
-| {{data}} | {{handling}} |
-
-## 6. Error handling
-
-Page errors apply. Feature-specific cases:
-
-| Case | What the user sees | Source |
+| Purpose | Method | Path |
 |---|---|---|
-| {{case}} | {{message}} | {{source}} |
+| {{purpose}} | {{method}} | `{{path}}` |
 
-Source is `Developer` or `*(derived)*`.
+Behaviour:
+- {{concern}}: {{handling}}
 
-## 7. Must have / must not have
+## 4. Data
 
-### 7.1 Must have
+| Field | Required | Rule |
+|---|---|---|
+| {{field}} | {{required}} | {{rule}} |
 
-1. {{must_have}}
+Tables: {{tables}}
 
-### 7.2 Must not have
+Validation (Both = app + API, API = server only):
+- {{rule}} ({{where}})
 
-1. {{must_not_have}}
+Sensitive: {{sensitive_handling}}
 
-## 8. Reuse
+## 5. Errors
 
-| Item | Value |
+| Case | Message |
 |---|---|
-| Reusable | {{reuse}} |
-| Configurable parts | {{configurable_parts}} |
+| {{case}} | "{{message}}" |
 
-## 9. Page linking questions
+## 6. Rules
 
-| # | Page question | Answer for this feature |
+Must:
+1. {{must}}
+
+Must not:
+1. {{must_not}}
+
+## 7. Acceptance criteria
+
+| # | Given / When | Then |
 |---|---|---|
-| {{n}} | {{page_question}} | {{answer}} |
+| {{n}} | {{given_when}} | {{then}} |
 
-## 10. Conflicts with the page
+## 8. Open questions
 
-| # | Conflict | Resolution |
+| # | Question | Raised |
 |---|---|---|
-| {{n}} | {{conflict}} | {{resolution}} |
+| {{n}} | {{question}} | {{date}} |
 
-## 11. Impact analysis
+Claude recommendations (not requirements until accepted): {{recommendations}}
 
-| Area | Impact |
-|---|---|
-| Frontend | {{frontend}} |
-| Backend | {{backend}} |
-| API | {{api}} |
-| Database | {{database}} |
-| Error handling | {{error_handling}} |
-| QA | {{qa}} |
-
-## 12. Acceptance criteria
-
-| # | Given | When | Then | Source |
-|---|---|---|---|---|
-| {{n}} | {{given}} | {{when}} | {{then}} | {{source}} |
-
-## 13. New linking questions for the page
-
-1. {{new_linking_question}}
-
-## 14. Claude recommendations
-
-Suggestions only. Not requirements until the developer accepts them.
-
-| # | Recommendation | Status |
-|---|---|---|
-| {{n}} | {{recommendation}} | {{status}} |
-
-## 15. Open questions
-
-| # | Question | Owner | Raised |
-|---|---|---|---|
-| {{n}} | {{question}} | {{owner}} | {{date}} |
-
-## 16. Changelog
+## 9. Changelog
 
 | Version | Date | Change |
 |---|---|---|
 | {{version}} | {{date}} | {{change}} |
 
-## Appendix: original description
-
-{{original_description_unedited}}
+Original description: [{{feature_slug}}-source.md]({{feature_slug}}-source.md)

@@ -98,9 +98,9 @@ Show a short summary (roles, features, route, APIs, number of open questions, to
 ## Step 5: Write
 
 1. `mkdir -p docs/<slug>`
-2. Write `docs/<slug>/<slug>.md` following `.claude/templates/page-template.md`, with every section in order and every `{{placeholder}}` replaced. Sections with no answer get `Not discussed` plus a row in Open questions.
+2. Write `docs/<slug>/<slug>.md` following `.claude/templates/page-template.md`, with every section in order and every `{{placeholder}}` replaced. Sections with no answer get `Not discussed` plus a row in Open questions. Keep it short: simple English, tables and bullets, no repeated text, no analysis sections. Answered questions go into the body, not the open questions list.
 3. Feature index: one row per feature from Question 2, status `Not started`, link `./<feature-slug>/<feature-slug>.md`.
-4. Put the developer's original description, unedited, in "Appendix: original description".
+4. Put the developer's original description, unedited, in `docs/<slug>/<slug>-source.md` and link it at the end of the spec.
 5. Use `date +%F` for dates. On update: bump `version`, set `updated`, add a changelog row.
 
 ## Step 6: Finish

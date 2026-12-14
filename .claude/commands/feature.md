@@ -30,7 +30,7 @@ Read `CLAUDE.md` and `docs/_conventions.md` if they exist. Read `.claude/templat
 - If the first word of `$ARGUMENTS` matches a page folder in `docs/`, use it and confirm: "This feature connects to the **<Page Name>** page. Correct?"
 - Otherwise, list the existing pages (folders in `docs/` with `<folder>/<folder>.md`) and ask: **Which page is this feature for?**
 - If the page has no spec yet, stop and tell the developer to run `/page <page-name>` first.
-- Read the page spec fully. Note: roles matrix, feature index, route and params, APIs, data sources, validation and error rules, should have / should not have, reuse decision, and section 13 Linking questions.
+- Read the page spec fully. Note: roles matrix, feature index, route and params, APIs, data sources, validation and error rules, should have / should not have, reuse decision, and section 9 "Every feature spec must answer".
 
 ## Step 2: Developer describes the feature
 
@@ -89,7 +89,7 @@ Show the feature's role table and confirm.
 
 ## Step 5: Check the feature against the page
 
-1. **Answer the page's linking questions** (page section 13) one by one from the answers above. If any is still unanswered, ask it now, up to 4 at a time.
+1. **Answer the page's linking questions** (page section 9) from the answers above. If any is still unanswered, ask it now, up to 4 at a time. Put the answers into the spec body; do not write a separate answers table.
 2. **Find conflicts** with the page, for example: a role not in the page matrix or with more access than the page gives; a route or param the page doesn't list; an API outside the page's contract; writing data the page treats as read-only; error behaviour that contradicts the page; anything on the page's "should not have" list.
    For each conflict ask: **Update the page spec**, **Change the feature**, or **Leave as open question**.
 3. **Impact analysis** on frontend, backend, API, database, error handling, and QA.
@@ -102,13 +102,13 @@ Show a short summary (roles, APIs, conflicts and how they were resolved, open qu
 ## Step 6: Write
 
 1. `mkdir -p docs/<page-slug>/<feature-slug>`
-2. Write `docs/<page-slug>/<feature-slug>/<feature-slug>.md` following `.claude/templates/feature-template.md`, every section in order, every `{{placeholder}}` replaced, link back to `../<page-slug>.md`. Where the feature is the same as the page, write `Same as page` plus a one-line reminder.
-3. Put the developer's original description, unedited, in "Appendix: original description".
+2. Write `docs/<page-slug>/<feature-slug>/<feature-slug>.md` following `.claude/templates/feature-template.md`, every section in order, every `{{placeholder}}` replaced, link back to `../<page-slug>.md`. Where the feature is the same as the page, write `Same as page`. Keep it short: simple English, tables and bullets, no repeated text, no analysis sections. Answered questions go into the body, not the open questions list.
+3. Put the developer's original description, unedited, in `docs/<page-slug>/<feature-slug>/<feature-slug>-source.md` and link it at the end of the spec.
 4. Use `date +%F` for dates. On update: bump `version`, set `updated`, add a changelog row.
 5. **Update the page spec** with targeted Edit calls, never a full rewrite:
    - Feature index: set this feature to `Specified` with link `./<feature-slug>/<feature-slug>.md`, or add a row if new
    - Apply any page changes the developer approved in Step 5
-   - Add new linking questions to section 13
+   - Add new linking questions to section 9
    - Bump page `version`, set `updated`, add a changelog row like `Feature <feature-slug> specified`
 
 ## Step 7: Finish
