@@ -3,7 +3,7 @@ page: Customer
 slug: customer
 app: mera-driver (Angular 21) + mera-driver-api (Express, Prisma, PostgreSQL) + Flutter app (same API)
 status: Draft
-version: 1.11.0
+version: 1.14.0
 updated: 2026-12-14
 roles_source: docs/roles.md (v3.2.0)
 ---
@@ -75,13 +75,13 @@ Not confirmed by the developer. Listed under Claude recommendations until each f
 | 10 | My Bookings (upcoming, ongoing, completed, cancelled). The driver's list is separate, in the driver portal | [my-bookings](./my-bookings/my-bookings.md) | Specified |
 | 11 | Driver rating after a trip | [driver-rating](./driver-rating/driver-rating.md) | Specified |
 
-Related pages: `driver-portal` (the driver accepts requests, runs the trip, sees own history), `pricing-config` (Admin screen, defined in booking-payment), [add-a-driver](../add-a-driver/add-a-driver.md) (the field rules reused here).
+Related pages: `driver-portal` (the driver accepts requests, runs the trip, sees own history), `pricing-config` (Super Admin screen, defined in [pricing-config](../pricing-config/pricing-config.md)), [add-a-driver](../add-a-driver/add-a-driver.md) (the field rules reused here).
 
 ## 3. Routing
 
 | Item | Value |
 |---|---|
-| Routes | `/customer/sign-in`, `/account?tab=personal\|preferences`, `/drivers/search?near=&vehicle=&lang=&shift=&duration=&states=&page=&sort=`, `/drivers/:driverId/profile`, `/bookings/new?driverId=&addressId=`, `/bookings/:bookingId`, `/bookings?tab=upcoming\|ongoing\|completed\|cancelled&page=`, `/admin/pricing-config` (Admin, Super Admin) |
+| Routes | `/customer/sign-in`, `/account?tab=personal\|preferences`, `/drivers/search?near=&right_now=&shift=&job_length=&trip_way=&vehicle=&lang=&states=&page=&sort=`, `/drivers/:driverId/profile`, `/bookings/new?driverId=&addressId=`, `/bookings/:bookingId`, `/bookings?tab=upcoming\|ongoing\|completed\|cancelled&page=`, `/admin/pricing-config` (Super Admin edits, Admin views) |
 | Access | Search and driver profile: public. Everything else: signed-in customer (own data only) |
 | Not logged in / wrong role / not found | `/customer/sign-in?redirect=<url>` / 403 "You don't have access to this page." / 404 "Booking not found." |
 | Unsaved changes | Route guard + `beforeunload` on My Account |
@@ -115,7 +115,7 @@ Root mounted, no `/api/v1`. New endpoints, reconciled with the existing `Custome
 | Pay | POST | `/bookings/:bookingId/payments` | Customer |
 | Rate | POST | `/bookings/:bookingId/rating` | Customer |
 | Live location | WebSocket | `/ws/bookings/:bookingId` | Booking parties only |
-| Pricing config | GET, PUT | `/pricing-config` | Admin, Super Admin |
+| Pricing config | GET, PUT | `/pricing-config` | GET: Admin, Super Admin. PUT: Super Admin |
 | Estimated fare | POST | `/fare-estimate` | Customer |
 | Razorpay webhook | POST | `/webhooks/razorpay` | Public, signature verified |
 
@@ -135,11 +135,11 @@ Notes:
 | Address | Current, permanent | Yes | Same rules as the driver |
 | Address | Other addresses | No, many allowed | Label (Personal, Family, Office, Other) + line 1, line 2, city, state, PIN |
 | Bank | UPI or bank account | No | Same as the driver, no QR code. Encrypted. Used for refunds and charges |
-| Driver preferences | Near by, job (shift, duration), language, vehicle, states | No | Same options as the driver's Preferences tab |
+| Driver preferences | Near by, job (right now, shift, job length, trip way), language, vehicle, states | No | Same options as the driver's Preferences tab |
 | Booking | Pickup address | Yes | Saved address or a new one |
 | Booking | Drop address | Yes | Always required |
 | Booking | Pickup date and time | Yes | Not in the past |
-| Booking | Job type, vehicle type, own vehicle (yes or no), notes | Job type, vehicle: yes | Lookups |
+| Booking | Right now, shift, job length, trip way, vehicle type, own vehicle (yes or no), notes | Shift, job length, trip way, vehicle: yes | Lookups |
 | Booking card | Driver photo, pickup address, drop address, pickup time, estimated end, late start, cost (taxes and charges), status | | Status: pending, declined, expired, accepted, on the way, arrived, started, in progress, completed, cancelled |
 | Rating | Stars 1 to 5, comment | Stars: yes | Completed bookings only, once |
 
@@ -157,7 +157,7 @@ Notes:
 | `booking_locations` | New | Live location points (retention: open question 3) |
 | `booking_charges` | New | Fare lines: distance, time, waiting, late start, cancellation, penalty, tax. Cancellation lines carry `owed` and `applied_to_booking_id` |
 | `refunds` | New | Refund due or sent by Admin, with reference |
-| `pricing_config` | New | Every amount and rule, versioned, edited by Admin |
+| `pricing_config` | New | Every amount and rule, versioned, edited by Super Admin only (see pricing-config) |
 | `driver_ratings` | New | Ratings, one row per booking (unique). `Driver` also holds the average and the count |
 | `PaymentIntent` | Existing, reconcile | Booking payments and charges |
 | `payment_events` | New | One row per Razorpay webhook event id |
@@ -190,27 +190,31 @@ Storage and audit:
 5. The driver heads to the pickup (`on the way`), enters the customer's OTP on arrival (`arrived`), marks the trip started (`started`), and ends it at the drop (`completed`). The server sets `in progress` when 2% of the planned trip distance is covered.
 6. The final fare is calculated on the server and the customer pays through Razorpay (postpaid). The status changes only on the verified webhook.
 
-**Charges** (every amount comes from the pricing config, editable by Admin and Super Admin):
+**Charges** (every amount comes from the pricing config, editable by Super Admin only; defaults are rough INR values, all in [pricing-config](../pricing-config/pricing-config.md)):
 
 | Rule | Default |
 |---|---|
-| Fare | Distance + time |
-| Driver late start (pickup time to `arrived`) | First 5 minutes free, then a ₹5 per minute penalty. The driver pays |
-| Customer late start or waiting (`arrived` to `started`) | First 5 minutes free, then a ₹5 per minute charge. The customer pays |
+| Fare | ₹60 base + ₹12 per km + ₹2 per minute, minimum ₹150, night +25% (22:00 to 06:00) |
+| Driver late start (pickup time to `reached_at`) | First 5 minutes free, then ₹5 per minute, max ₹150. The driver pays |
+| Customer waiting (`reached_at` to `started`) | First 5 minutes free, then ₹5 per minute, max ₹300. The customer pays |
+| Taxes | GST 18% assumed (open question 1) |
 
 Minutes are rounded up. Details: [waiting-charges](./waiting-charges/waiting-charges.md).
-| Taxes | GST (rate: open question 1) |
 
 **Cancellation:**
 
-| Case | Result |
+| Case | Result (default) |
 |---|---|
-| Customer cancels before the driver accepts, or more than 24 hours before the pickup | Free |
-| Customer cancels within 24 hours of the pickup, after accept and before arrival | A charge, added to the next trip |
-| Customer cancels after arrival | A fixed charge |
-| Driver cancels (after reaching the customer, or before arriving) | Driver penalty. Amounts decided later (open question 17) |
+| Customer cancels while `pending`, in a limited 5 minute grace, more than 24 hours before the pickup, or when the driver is at fault (10 minutes late, or stalled) | Free |
+| Customer cancels later, driver not yet on the way (or no real progress) | ₹50 on the next trip |
+| Customer cancels with the driver really on the way | ₹100 on the next trip |
+| Customer cancels after the driver reached the pickup (not early by more than 10 minutes) | ₹150 on the next trip |
+| Customer never shows, the driver waited 10 minutes at the pickup | ₹150, no driver penalty |
+| Driver cancels before reaching the pickup, or after | Driver penalty ₹50, or ₹100, doubled from the 3rd cancel in 30 days. The customer gets the same amount as a credit, within limits |
 
-Amounts come from the pricing config. A customer's charge is added to the next trip, and stays unpaid if there is none. The customer and driver never see each other's charge, penalty or refund. Admin and Super Admin send refunds. Details: [booking-cancellation-refund](./booking-cancellation-refund/booking-cancellation-refund.md).
+Abuse limits (repeat cancels, owed charges, credits, refunds, disputes, review flags) are in [booking-cancellation-refund](./booking-cancellation-refund/booking-cancellation-refund.md) section 2a and the keys in [pricing-config](../pricing-config/pricing-config.md).
+
+Amounts come from the pricing config. A customer's charge is added to the next trip, and is written off after 90 days if there is none. The customer and driver never see each other's charge, penalty or refund. A cash refund goes only to a customer who already paid. Admin sends up to ₹500, Super Admin above that. Details: [booking-cancellation-refund](./booking-cancellation-refund/booking-cancellation-refund.md).
 
 ## 7. Errors
 
@@ -233,7 +237,7 @@ Must:
 3. The picked driver is alerted in the app and accepts or declines. A 10 minute timeout or a decline tells the customer.
 4. Both sides see the ETA. Live tracking from accept to trip end.
 5. Postpaid fare with a cost breakdown (distance, time, waiting, late start, taxes).
-6. Every money rule comes from the Admin pricing config. Nothing is hard-coded.
+6. Every money rule comes from the pricing config, which only Super Admin edits. Nothing is hard-coded.
 7. A cancellation charge or penalty for each case.
 8. My Bookings: upcoming, ongoing, completed and cancelled, with counts. The driver's list is built separately in the driver portal.
 9. Rate the driver after a completed trip.
@@ -327,5 +331,8 @@ Claude recommendations (not requirements until accepted):
 | 1.9.0 | 2026-12-14 | Feature booking-payment specified: estimate before the request, final fare at `completed` rounded to the rupee, Razorpay (all methods) with webhook-only status, `/admin/pricing-config`, `/fare-estimate` and `/webhooks/razorpay`, `payment_events`, 8 open questions |
 | 1.10.0 | 2026-12-14 | Feature my-bookings specified: four tabs (upcoming, ongoing, completed, cancelled) replace current, upcoming and completed, status-to-tab mapping, driver's list kept separate, 6 open questions |
 | 1.11.0 | 2026-12-14 | Feature driver-rating specified: one rating per booking, stars 1 to 5 and a comment, driver average and count, no edit or delete, no time limit, 7 open questions. All 11 features are now specified |
+| 1.14.0 | 2026-12-14 | Job preferences cleaned: right now, shift, job length, trip way, shared by driver and customer. Search ranks matching nearby drivers first, Right now needs an Online driver |
+| 1.13.0 | 2026-12-14 | Cancellation hardened against misuse: fairness rules, no-show unlock, driver strikes, owed collection, credit and refund limits, review flags, disputes |
+| 1.12.0 | 2026-12-14 | Pricing config moved to the shared `docs/pricing-config/pricing-config.md`. Super Admin only edits. Default INR fare, waiting, cancellation, credit and refund values added. Trip tracking and waiting clocks now use `reached_at` |
 
 Original description: [customer-source.md](customer-source.md)

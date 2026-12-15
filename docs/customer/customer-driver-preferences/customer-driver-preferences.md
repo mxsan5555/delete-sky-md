@@ -3,14 +3,14 @@ feature: Driver Preferences
 slug: customer-driver-preferences
 page: Customer (../customer.md, v1.3.0)
 status: Specified
-version: 1.0.0
-updated: 2026-12-11
+version: 1.1.0
+updated: 2026-12-14
 roles_source: docs/roles.md (v3.2.0)
 ---
 
 # Driver Preferences
 
-Tab 2 of My Account. The customer saves what they like in a driver (area, shift, duration, language, vehicle, states). The saved choices prefill the driver search filters. One Save for the whole tab.
+Tab 2 of My Account. The customer saves what they like in a driver (area, right now, shift, job length, trip way, language, vehicle, states). The saved choices prefill the driver search filters. One Save for the whole tab.
 
 | Where | `/account?tab=preferences` |
 |---|---|
@@ -40,7 +40,7 @@ Notifications:
 ## 2. Flow
 
 1. Open the tab. Saved preferences load. Everything is optional.
-2. Choose near by (locality and PIN codes), shift, duration, languages, vehicles and states.
+2. Choose near by (locality and PIN codes), right now, shift, job length, trip way, languages, vehicles and states.
 3. One Save for the whole tab. Saving with nothing selected is allowed.
 4. Driver search reads the saved preferences to prefill its filters. The customer can change them there without saving.
 5. Leaving with unsaved changes asks for confirmation.
@@ -51,7 +51,7 @@ Notifications:
 |---|---|---|
 | Load preferences (part of the profile) | GET | `/customers/me` |
 | Save the whole tab | PUT | `/customers/me/preferences` |
-| Options (`shift`, `duration`, `language`, `vehicle`, `state`) | GET | `/lookups/:type` |
+| Options (`shift`, `job_length`, `trip_way`, `language`, `vehicle`, `state`) | GET | `/lookups/:type` |
 | Staff view (Admin, Super Admin, Support) | GET | `/customers/:customerId/preferences` (new, read only) |
 
 Behaviour:
@@ -68,8 +68,10 @@ Same options as [add-a-driver job-preferences](../../add-a-driver/job-preference
 |---|---|---|
 | Near by: city or locality | No | Max 80 |
 | Near by: PIN codes | No | Up to 5, 6 digits each, not starting with 0, no duplicates |
-| Shift | No | Hourly, Day, Night, Full day (24 hours) |
-| Duration | No | 1 day, 2 to 5 days, 6 to 30 days, More than 30 days |
+| Right now | No | Yes or no. "I usually need a driver immediately" |
+| Shift | No | Multi-select: Hourly, Day, Night, Full day (24 hours) |
+| Job length | No | Multi-select: Outstation 1-3 days, Outstation 4-5 days, Outstation 6+ days, Weekly, Monthly |
+| Trip way | No | Multi-select: One way, Two way |
 | Language | No | Same list as the driver and Personal Details. Others needs text |
 | Vehicle | No | Two wheeler, Three wheeler (auto), Car, Light commercial (tempo, pickup), Bus, Truck or heavy vehicle, Industrial or construction, Other (text, max 50) |
 | Preferred states | No | State lookup, multi-select |
@@ -127,6 +129,8 @@ All *(derived)*.
 | 9 | A driver opens a customer's booking | No preferences show |
 | 10 | Preferences change | Admin, Super Admin and Support are notified |
 | 11 | Unsaved changes and the customer navigates away | A leave-page prompt appears |
+| 12 | The customer saves Night, Outstation 4-5 days and Two way | Saved as lookup keys, and search prefills them |
+| 13 | The customer saves Right now | Search opens with Right now on |
 
 ## 8. Open questions
 
@@ -149,5 +153,6 @@ Claude recommendations (not requirements until accepted):
 | Version | Date | Change |
 |---|---|---|
 | 1.0.0 | 2026-12-11 | First spec from /feature guided questions |
+| 1.1.0 | 2026-12-14 | Shift and duration replaced by Right now, shift, job length and trip way (same lookups as the driver) |
 
 Original description: [customer-driver-preferences-source.md](customer-driver-preferences-source.md)

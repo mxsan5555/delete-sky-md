@@ -3,14 +3,14 @@ feature: Driver search
 slug: driver-search
 page: Customer (../customer.md, v1.4.0)
 status: Specified
-version: 1.0.0
-updated: 2026-12-11
+version: 1.1.0
+updated: 2026-12-14
 roles_source: docs/roles.md (v3.2.0)
 ---
 
 # Driver search
 
-Public search for drivers by area, vehicle, language, shift, duration and states. Only active, KYC-approved drivers appear. A visitor opens a driver profile, and "Book" leads to sign-in and then to the booking.
+Public search for drivers by area, right now, shift, job length, trip way, vehicle, language and states. Drivers who match the chosen filters and are near come first, then the rest. Only active, KYC-approved drivers appear. A visitor opens a driver profile, and "Book" leads to sign-in and then to the booking.
 
 | Where | `/drivers/search`, `/drivers/:driverId/profile` |
 |---|---|
@@ -35,7 +35,12 @@ Notifications: none.
 ## 2. Flow
 
 1. Open the search. A signed-in customer's saved preferences fill the filters ([customer-driver-preferences](../customer-driver-preferences/customer-driver-preferences.md)). Changing a filter never changes the saved preferences.
-2. Set near by, vehicle, language, shift, duration and states. Results update. The URL keeps the filters, the page and the sort.
+2. Set near by, right now, shift, job length, trip way, vehicle, language and states. Results update. The URL keeps the filters, the page and the sort.
+   - **Ranking (default sort `best`):** tier 1 matches every job group the customer selected and is near, tier 2 matches some, tier 3 is everyone else. Nobody is hidden for a job group. Within a tier: nearer, then rating, then experience.
+   - **Match rule:** a driver matches a group when any selected value is in the driver's saved values. A group the customer left empty is ignored. A group the driver left empty means "open to anything" and ranks below an explicit match.
+   - **Near:** same PIN, then same locality or city, then same state, then the rest.
+   - **Right now (hard filter):** only drivers who are Online, ticked Right now, and have a location no older than `search.right_now_max_location_age_minutes`. Sorted by straight-line distance from the customer's pickup pin, limited to `search.right_now_radius_km`. Other drivers are not shown in this mode.
+   - Busy drivers (on a trip) show below available ones in normal search, and never in Right now.
 3. See driver cards: photo, first name, rating, experience, languages, vehicles. 20 per page.
 4. Open a driver profile.
 5. Tap "Book":
@@ -50,10 +55,10 @@ Notifications: none.
 |---|---|---|
 | Search drivers (filters, paging, sort) | GET | `/drivers/search` |
 | Public driver profile | GET | `/drivers/:driverId/profile` (new) |
-| Options (`shift`, `duration`, `language`, `vehicle`, `state`) | GET | `/lookups/:type` (shared) |
+| Options (`shift`, `job_length`, `trip_way`, `language`, `vehicle`, `state`) | GET | `/lookups/:type` (shared) |
 
 Behaviour:
-- Route: `/drivers/search?near=&vehicle=&lang=&shift=&duration=&states=&page=&sort=`. The back button restores the filters and the page.
+- Route: `/drivers/search?near=&right_now=&shift=&job_length=&trip_way=&vehicle=&lang=&states=&page=&sort=`. The back button restores the filters and the page.
 - Both driver endpoints are public, rate limited per IP and cached (limits: open question 5).
 - 20 results per page. Filters are debounced, and a new search cancels the previous request.
 - Only active, KYC-approved drivers are returned. Any other id returns 404.
@@ -67,8 +72,11 @@ Read only. Nothing is saved.
 | Item | Rule |
 |---|---|
 | `near` | Locality (max 80) or one 6-digit PIN, not starting with 0 |
-| `vehicle`, `lang`, `shift`, `duration`, `states` | Lookup keys, many allowed |
-| `sort`, `page` | Valid sort key, page size capped at 20 |
+| `vehicle`, `lang`, `shift`, `job_length`, `trip_way`, `states` | Lookup keys, many allowed |
+| `right_now` | `true` or absent |
+| `sort`, `page` | Valid sort key (`best` default, `rating`, `experience`), page size capped at 20 |
+| Config | `search.right_now_max_location_age_minutes` (5), `search.right_now_radius_km` (10) in [pricing-config](../../pricing-config/pricing-config.md) |
+| Driver availability (read) | `online` and the time of the last location, from the driver portal (open question 7) |
 | Result card | Photo, first name, rating, experience, languages, vehicles |
 | Profile | Same fields as the card |
 
@@ -128,6 +136,15 @@ All *(derived)*.
 | 10 | A PIN with fewer than 6 digits | "Enter a 6-digit PIN code." |
 | 11 | Too many searches from one IP | "Too many searches. Try again in a minute." |
 | 12 | The page opens at 360 px, keyboard only | Every filter, card and "Book" works |
+| 13 | The customer picks Night and Two way | Drivers matching both and near come first, then drivers matching one, then the rest |
+| 14 | The customer leaves shift empty | Shift is ignored in the ranking |
+| 15 | A driver left job length empty | Counted as "open to anything", below an explicit match |
+| 16 | Two drivers match equally, one in the same PIN | The same-PIN driver comes first |
+| 17 | The customer turns Right now on | Only Online drivers who ticked Right now with a fresh location show, nearest first |
+| 18 | An Online driver's last location is 8 minutes old | Not shown in Right now |
+| 19 | A driver who ticked Right now is offline | Not shown in Right now. Shown in normal search |
+| 20 | A driver is on a trip | Shown below available drivers, never in Right now |
+| 21 | The customer's preferences are saved | The filters are prefilled, and changing them does not change the saved ones |
 
 ## 8. Open questions
 
@@ -135,10 +152,12 @@ All *(derived)*.
 |---|---|---|
 | 1 | How is the driver's photo shown to customers? (driver spec question, still open) | 2026-12-11 |
 | 2 | The driver has no "about" field. Does the public profile need one? | 2026-12-11 |
-| 3 | What are the sort options (for example rating, experience), and what is the default? | 2026-12-11 |
+| 3 | Decided: sort options `best` (default, the tier ranking), `rating`, `experience`. Confirm | 2026-12-11 |
 | 4 | How are rating and experience shown for a driver with no ratings yet? | 2026-12-11 |
 | 5 | What are the rate limits for search and profile, and the cache time? | 2026-12-11 |
-| 6 | Does a driver who is busy or on a trip still appear in search? | 2026-12-11 |
+| 6 | Decided: a busy driver shows below available drivers, and never in Right now. Confirm | 2026-12-11 |
+| 7 | The driver Online toggle and location freshness belong to `driver-portal`, which has no spec yet | 2026-12-14 |
+| 8 | "Near" uses PIN, locality and state. Is a real distance in kilometres needed later (a PIN-to-coordinates table)? | 2026-12-14 |
 
 Claude recommendations (not requirements until accepted):
 - Keep this spec in step with `booking-request`, `customer-driver-preferences` and the driver activation spec, since "Book", the prefill and "active and approved" use their data.
@@ -150,5 +169,6 @@ Claude recommendations (not requirements until accepted):
 | Version | Date | Change |
 |---|---|---|
 | 1.0.0 | 2026-12-11 | First spec from /feature guided questions |
+| 1.1.0 | 2026-12-14 | New job filters (right now, shift, job length, trip way), tier ranking with near first, Right now hard filter |
 
 Original description: [driver-search-source.md](driver-search-source.md)

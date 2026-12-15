@@ -3,8 +3,8 @@ feature: Preferences tab
 slug: job-preferences
 page: Add a Driver (../add-a-driver.md, v2.1.0)
 status: Specified
-version: 2.1.0
-updated: 2026-12-11
+version: 2.2.0
+updated: 2026-12-14
 roles_source: docs/roles.md (v3.1.0)
 ---
 
@@ -44,7 +44,7 @@ Notifications: preferences changed on an active driver go to Admin, Super Admin 
 |---|---|---|
 | Load | GET | `/drivers/:driverId` |
 | Save the tab | PUT | `/drivers/:driverId/preferences` |
-| Options (`shift`, `duration`, `vehicle`, `state`) | GET | `/lookups/:type` |
+| Options (`shift`, `job_length`, `trip_way`, `vehicle`, `state`) | GET | `/lookups/:type` |
 
 Behaviour:
 - Save is disabled while saving. 409 on an `updated_at` conflict. Timeout after 15 seconds.
@@ -57,8 +57,14 @@ Behaviour:
 |---|---|---|
 | Preferred area: city or locality | No | Max 80 |
 | Preferred area: PIN codes | No | Up to 5, 6 digits each, no duplicates |
-| Shift | No | Hourly, Day, Night, Full day (24 hours) |
-| Duration | No | 1 day, 2 to 5 days, 6 to 30 days, More than 30 days |
+| Right now | No | Yes or no. "I can start a job immediately" (needs the driver to be Online, see below) |
+| Shift | No | Multi-select: Hourly, Day, Night, Full day (24 hours) |
+| Job length | No | Multi-select: Outstation 1-3 days, Outstation 4-5 days, Outstation 6+ days, Weekly, Monthly |
+| Trip way | No | Multi-select: One way, Two way |
+
+Shift, job length and trip way are the same lookups the customer uses in [customer-driver-preferences](../../customer/customer-driver-preferences/customer-driver-preferences.md). Empty means "open to anything": search ranks an explicit match above it, and never excludes the driver for it.
+
+Right now: a driver only appears in a "Right now" search while Online with a fresh location (an Online toggle in `driver-portal`, open question 6).
 | Vehicle | Yes, at least 1 | Two wheeler, Three wheeler (auto), Car, Light commercial (tempo, pickup), Bus, Truck or heavy vehicle, Industrial or construction, Other (text, max 50) |
 | Preferred states | No | State lookup, multi-select |
 
@@ -113,6 +119,9 @@ Must not:
 | 3 | `under_review`, edit attempted | Locked |
 | 4 | Active driver changes the shift | Saved, logged, Admin, Super Admin and Support notified |
 | 5 | Sales & Marketing opens the tab after approval | Read only |
+| 6 | The driver leaves shift, job length and trip way empty | Saved. Search treats them as "open to anything" |
+| 7 | The driver ticks Outstation 1-3 days and Two way | Saved as lookup keys `outstation_1_3` and `two_way` |
+| 8 | The driver ticks Right now | Saved. The driver appears in Right now search only while Online |
 
 ## 8. Open questions
 
@@ -120,6 +129,7 @@ Must not:
 |---|---|---|
 | 1 | Which channel carries the preference-change notice? | 2026-12-08 |
 | 5 | Did "Near by" mean a locality and PIN codes (as specified), or a distance from home? | 2026-12-11 |
+| 6 | The Online toggle and live-location freshness for Right now belong to `driver-portal`, which has no spec yet | 2026-12-14 |
 
 Claude recommendations (proposed):
 - Notify once per save.
@@ -133,5 +143,6 @@ Claude recommendations (proposed):
 | 1.0.0 | 2026-12-08 | First spec (8 groups) |
 | 2.0.0 | 2026-12-11 | Replaced by area, shift, duration, vehicle and states. Salary removed |
 | 2.1.0 | 2026-12-11 | Condensed. No requirement changed |
+| 2.2.0 | 2026-12-14 | Shift and duration replaced by Right now, shift, job length and trip way, shared with the customer |
 
 Original description: [job-preferences-source.md](job-preferences-source.md)

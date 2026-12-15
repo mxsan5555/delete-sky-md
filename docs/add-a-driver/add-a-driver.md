@@ -159,7 +159,7 @@ Notes:
 Field details live in the tab specs:
 - [personal-details](./personal-details/personal-details.md): Personal, Address, Health, Bank, Education, Employment
 - [document-upload](./document-upload/document-upload.md): types, number and dates per type, required set
-- [job-preferences](./job-preferences/job-preferences.md): area, shift, duration, vehicle, states
+- [job-preferences](./job-preferences/job-preferences.md): area, right now, shift, job length, trip way, vehicle, states
 - [consent-and-fee](./consent-and-fee/consent-and-fee.md): consent, fee (₹500 from config), payment method
 
 ### 5.2 Tables

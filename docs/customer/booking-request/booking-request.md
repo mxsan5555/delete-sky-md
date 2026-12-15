@@ -3,7 +3,7 @@ feature: Booking request
 slug: booking-request
 page: Customer (../customer.md, v1.5.0)
 status: Specified
-version: 1.1.0
+version: 1.2.0
 updated: 2026-12-14
 roles_source: docs/roles.md (v3.2.0)
 ---
@@ -40,7 +40,7 @@ Notifications:
 ## 2. Flow
 
 1. The customer picks a driver in [driver-search](../driver-search/driver-search.md) and taps "Book". Sign-in and the profile checks come first.
-2. Fill the form: pickup address (saved or new), drop address, pickup date and time, job type, vehicle type, own vehicle, notes. An estimated fare shows ([booking-payment](../booking-payment/booking-payment.md)).
+2. Fill the form: pickup address (saved or new), drop address, pickup date and time (or "Right now"), shift, job length, trip way, vehicle type, own vehicle, notes. The choices prefill from the customer's saved preferences. An estimated fare shows ([booking-payment](../booking-payment/booking-payment.md)).
 3. Send. The booking is created as `pending` with an expiry 10 minutes ahead. The customer lands on `/bookings/:bookingId` ("Waiting for the driver").
 4. The picked driver gets an in-app notification and accepts or declines.
 5. **Accepted:** status `accepted`. Both sides see the booking. The ETA and live tracking belong to [trip-tracking](../trip-tracking/trip-tracking.md).
@@ -75,14 +75,17 @@ Behaviour:
 | Pickup address | Yes | A saved address, or a new one (saved with a label if "Save" is ticked) |
 | Drop address | Yes | Same address fields as the customer's addresses |
 | Pickup date and time | Yes | Not in the past. Minimum lead time: open question 2. Maximum 30 days ahead (assumed) |
-| Job type | Yes | Lookup (shift and duration) |
+| Right now | No | If yes, the pickup time is set to now by the server, `booking.min_lead_minutes` is skipped, and the driver must still be Online with a fresh location |
+| Shift | Yes | One lookup value: Hourly, Day, Night, Full day |
+| Job length | Yes | One lookup value: Outstation 1-3, 4-5, 6+ days, Weekly, Monthly |
+| Trip way | Yes | One lookup value: One way, Two way |
 | Vehicle type | Yes | Lookup |
 | Own vehicle | Yes | Yes or no |
 | Notes | No | Max 300 |
 
 The booking keeps a copy of both addresses, so editing a saved address later does not change it.
 
-Tables: `Booking` (reconcile: driver, address copies, pickup time, job type, vehicle type, own vehicle, notes, `expires_at`, status), `booking_events` (request sent, driver alerted, accepted, declined, expired, with time and actor), `AuditLog`. No other new table.
+Tables: `Booking` (reconcile: driver, address copies, pickup time, shift, job length, trip way, right now flag, vehicle type, own vehicle, notes, `expires_at`, status), `booking_events` (request sent, driver alerted, accepted, declined, expired, with time and actor), `AuditLog`. No other new table.
 
 Status added to the page list: `declined`, `expired`.
 
@@ -112,7 +115,7 @@ Same as page 7, plus:
 ## 6. Rules
 
 Must:
-1. A booking form with driver, pickup address, drop address, pickup date and time, job type, vehicle type, own vehicle and notes.
+1. A booking form with driver, pickup address, drop address, pickup date and time (or Right now), shift, job length, trip way, vehicle type, own vehicle and notes.
 2. Pre-checks: signed in, profile complete, email verified, driver active and approved.
 3. The request goes only to the picked driver, as an in-app notification.
 4. The driver accepts or declines. The booking is `pending` until then, with a 10 minute expiry.
@@ -170,5 +173,6 @@ Claude recommendations (not requirements until accepted):
 |---|---|---|
 | 1.0.0 | 2026-12-11 | First spec from /feature guided questions |
 | 1.1.0 | 2026-12-14 | Estimate step and `/fare-estimate` added (from booking-payment) |
+| 1.2.0 | 2026-12-14 | Job type replaced by shift, job length, trip way. Right now option |
 
 Original description: [booking-request-source.md](booking-request-source.md)
