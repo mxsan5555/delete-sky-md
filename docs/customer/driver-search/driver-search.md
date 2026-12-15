@@ -3,7 +3,7 @@ feature: Driver search
 slug: driver-search
 page: Customer (../customer.md, v1.4.0)
 status: Specified
-version: 1.1.0
+version: 1.1.1
 updated: 2026-12-14
 roles_source: docs/roles.md (v3.2.0)
 ---
@@ -40,7 +40,7 @@ Notifications: none.
    - **Match rule:** a driver matches a group when any selected value is in the driver's saved values. A group the customer left empty is ignored. A group the driver left empty means "open to anything" and ranks below an explicit match.
    - **Near:** same PIN, then same locality or city, then same state, then the rest.
    - **Right now (hard filter):** only drivers who are Online, ticked Right now, and have a location no older than `search.right_now_max_location_age_minutes`. Sorted by straight-line distance from the customer's pickup pin, limited to `search.right_now_radius_km`. Other drivers are not shown in this mode.
-   - Busy drivers (on a trip) show below available ones in normal search, and never in Right now.
+   - A driver with an accepted job is locked: from `accepted` until `completed` or `cancelled` the driver appears in no search at all, including Right now. A cancel or completion releases the driver at once.
 3. See driver cards: photo, first name, rating, experience, languages, vehicles. 20 per page.
 4. Open a driver profile.
 5. Tap "Book":
@@ -143,7 +143,8 @@ All *(derived)*.
 | 17 | The customer turns Right now on | Only Online drivers who ticked Right now with a fresh location show, nearest first |
 | 18 | An Online driver's last location is 8 minutes old | Not shown in Right now |
 | 19 | A driver who ticked Right now is offline | Not shown in Right now. Shown in normal search |
-| 20 | A driver is on a trip | Shown below available drivers, never in Right now |
+| 20 | A driver has an accepted job (any status from `accepted` to `in progress`) | Not in any search, and the profile link gives "Driver not found." |
+| 20a | That job is cancelled or completed | The driver appears in search again |
 | 21 | The customer's preferences are saved | The filters are prefilled, and changing them does not change the saved ones |
 
 ## 8. Open questions
@@ -155,7 +156,7 @@ All *(derived)*.
 | 3 | Decided: sort options `best` (default, the tier ranking), `rating`, `experience`. Confirm | 2026-12-11 |
 | 4 | How are rating and experience shown for a driver with no ratings yet? | 2026-12-11 |
 | 5 | What are the rate limits for search and profile, and the cache time? | 2026-12-11 |
-| 6 | Decided: a busy driver shows below available drivers, and never in Right now. Confirm | 2026-12-11 |
+| 6 | Decided (2026-12-14): a driver with an accepted job is hidden from all search until the job is completed or cancelled | 2026-12-11 |
 | 7 | The driver Online toggle and location freshness belong to `driver-portal`, which has no spec yet | 2026-12-14 |
 | 8 | "Near" uses PIN, locality and state. Is a real distance in kilometres needed later (a PIN-to-coordinates table)? | 2026-12-14 |
 
@@ -170,5 +171,6 @@ Claude recommendations (not requirements until accepted):
 |---|---|---|
 | 1.0.0 | 2026-12-11 | First spec from /feature guided questions |
 | 1.1.0 | 2026-12-14 | New job filters (right now, shift, job length, trip way), tier ranking with near first, Right now hard filter |
+| 1.1.1 | 2026-12-14 | A driver with an accepted job is hidden from search until completed or cancelled |
 
 Original description: [driver-search-source.md](driver-search-source.md)

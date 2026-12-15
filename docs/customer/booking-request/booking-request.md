@@ -3,7 +3,7 @@ feature: Booking request
 slug: booking-request
 page: Customer (../customer.md, v1.5.0)
 status: Specified
-version: 1.2.0
+version: 1.2.1
 updated: 2026-12-14
 roles_source: docs/roles.md (v3.2.0)
 ---
@@ -43,7 +43,7 @@ Notifications:
 2. Fill the form: pickup address (saved or new), drop address, pickup date and time (or "Right now"), shift, job length, trip way, vehicle type, own vehicle, notes. The choices prefill from the customer's saved preferences. An estimated fare shows ([booking-payment](../booking-payment/booking-payment.md)).
 3. Send. The booking is created as `pending` with an expiry 10 minutes ahead. The customer lands on `/bookings/:bookingId` ("Waiting for the driver").
 4. The picked driver gets an in-app notification and accepts or declines.
-5. **Accepted:** status `accepted`. Both sides see the booking. The ETA and live tracking belong to [trip-tracking](../trip-tracking/trip-tracking.md).
+5. **Accepted:** status `accepted`, and the driver is locked for this customer until the booking is `completed` or `cancelled`. The driver is hidden from search. Any other `pending` request to this driver becomes `expired` with the reason `driver_unavailable`, and those customers are told to choose another driver. Both sides see the booking. The ETA and live tracking belong to [trip-tracking](../trip-tracking/trip-tracking.md).
 6. **Declined or no answer in 10 minutes:** status `declined` or `expired`. The customer is told and can choose another driver.
 
 ## 3. API
@@ -94,7 +94,7 @@ Validation (Both = app + API, API = server only):
 - Profile complete and email verified (API)
 - The driver is still active and approved (API)
 - One open request per customer and driver (API)
-- The driver is free at that time (API, open question 3)
+- The driver has no accepted job (API). Accept runs in one transaction, and a database rule allows only one booking per driver in the statuses `accepted`, `on the way`, `arrived`, `started`, `in progress`
 
 Sensitive: the driver sees a masked customer phone and only the trip pickup and drop. Every event is logged with time and actor.
 
@@ -158,7 +158,7 @@ All *(derived)*.
 |---|---|---|
 | 1 | What does the customer get when the driver accepts, declines or doesn't answer: an in-app notification, email, or nothing beyond the booking screen? | 2026-12-11 |
 | 2 | What is the minimum lead time for the pickup time? (the 30 day maximum is assumed) | 2026-12-11 |
-| 3 | Can a driver have two bookings at overlapping times? | 2026-12-11 |
+| 3 | Decided (2026-12-14): no. One accepted job locks the driver until completed or cancelled. Consequence: a job accepted for a date far ahead hides the driver until then. Confirm | 2026-12-11 |
 | 4 | Does the in-app notification need a push (Firebase) behind it when the driver's app is closed? | 2026-12-11 |
 | 5 | Does Support or Admin need to see requests that expired or were declined? | 2026-12-11 |
 
@@ -174,5 +174,6 @@ Claude recommendations (not requirements until accepted):
 | 1.0.0 | 2026-12-11 | First spec from /feature guided questions |
 | 1.1.0 | 2026-12-14 | Estimate step and `/fare-estimate` added (from booking-payment) |
 | 1.2.0 | 2026-12-14 | Job type replaced by shift, job length, trip way. Right now option |
+| 1.2.1 | 2026-12-14 | Driver lock on accept, other pending requests expire |
 
 Original description: [booking-request-source.md](booking-request-source.md)
